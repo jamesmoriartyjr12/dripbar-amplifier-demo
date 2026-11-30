@@ -369,9 +369,7 @@ a {
 }
 
 .notify-body .notify-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
+  display: block;
   margin-top: 2px;
   font-size: 0.74rem;
   color: var(--ink-soft);
@@ -383,6 +381,11 @@ a {
 
 .notify-body .notify-meta span {
   font-size: inherit;
+}
+
+.notify-body .notify-distance,
+.notify-body .notify-hours {
+  white-space: nowrap;
 }
 
 .notify-body .notify-hours.open {
@@ -409,11 +412,6 @@ a {
   background: #1f2232;
 }
 
-.notify-body .notify-address {
-  font-size: 0.74rem;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
 
 .typed-thread {
   margin: 0 0 20px;

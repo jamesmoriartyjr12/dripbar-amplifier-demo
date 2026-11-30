@@ -218,7 +218,7 @@ export interface OpenStatus {
   label: string;
 }
 
-/** "Open now · Closes 7 PM" or "Closed · Opens 9 AM tomorrow", in the location's own time zone. */
+/** "Open now • Closes in 4 hours" or "Closed • Opens 9 AM tomorrow", in the location's own time zone. */
 /** Whole hours are rounded down, so the countdown never promises more time than is left. */
 function timeLeft(mins: number): string {
   if (mins < 60) return `${mins} min`;
@@ -230,16 +230,16 @@ export function openStatus(loc: Pick<DripLocation, "hours" | "timeZone">, now: D
   const { day, minute } = localTime(now, loc.timeZone);
   const today = loc.hours[day];
   if (today && minute >= minutes(today[0]) && minute < minutes(today[1])) {
-    return { open: true, label: `Open now · Closes in ${timeLeft(minutes(today[1]) - minute)}` };
+    return { open: true, label: `Open now • Closes in ${timeLeft(minutes(today[1]) - minute)}` };
   }
   if (today && minute < minutes(today[0])) {
-    return { open: false, label: `Closed · Opens ${clock(today[0])} today` };
+    return { open: false, label: `Closed • Opens ${clock(today[0])} today` };
   }
   for (let ahead = 1; ahead <= 7; ahead++) {
     const next = loc.hours[(day + ahead) % 7];
     if (next) {
       const when = ahead === 1 ? "tomorrow" : WEEKDAYS[(day + ahead) % 7];
-      return { open: false, label: `Closed · Opens ${clock(next[0])} ${when}` };
+      return { open: false, label: `Closed • Opens ${clock(next[0])} ${when}` };
     }
   }
   return { open: false, label: "Closed" };

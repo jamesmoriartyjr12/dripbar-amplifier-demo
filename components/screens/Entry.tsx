@@ -4,11 +4,23 @@ import { useState, useSyncExternalStore, type Dispatch } from "react";
 import { flushSync } from "react-dom";
 import { ADD_ONS, productPrice } from "@/lib/demo/content";
 import { formatDistance, openStatus } from "@/lib/demo/locations";
-import { currentLocation, type Action, type DemoState, type SafetyAnswers } from "@/lib/demo/state";
+import {
+  currentLocation,
+  type Action,
+  type DemoState,
+  type SafetyAnswers,
+} from "@/lib/demo/state";
 import { TypedParagraph } from "../TypedParagraph";
 import { VoiceOrb } from "../VoiceOrb";
 import Image from "next/image";
-import { CheckSmall, Heading, Plus, ScreenHead, Stethoscope, YesNo } from "../ui";
+import {
+  CheckSmall,
+  Heading,
+  Plus,
+  ScreenHead,
+  Stethoscope,
+  YesNo,
+} from "../ui";
 
 interface Props {
   state: DemoState;
@@ -33,7 +45,24 @@ export function Landing({ state, dispatch }: Props) {
   const [failedMap, setFailedMap] = useState<string | null>(null);
   const location = currentLocation(state);
   const minute = useMinute();
-  const status = minute === null ? null : openStatus(location, new Date(minute * 60_000));
+  const status =
+    minute === null ? null : openStatus(location, new Date(minute * 60_000));
+  const hoursClass = `notify-hours${status?.open ? " open" : ""}`;
+  const metaParts = [
+    ...(state.distanceKm !== null
+      ? [
+          {
+            text: formatDistance(state.distanceKm),
+            className: "notify-distance",
+          },
+        ]
+      : []),
+    ...(status
+      ? status.label
+          .split(" • ")
+          .map((text) => ({ text, className: hoursClass }))
+      : []),
+  ];
 
   return (
     <section className="screen landing" aria-labelledby="landing-title">
@@ -65,12 +94,13 @@ export function Landing({ state, dispatch }: Props) {
         </span>
         <span className="notify-body">
           <strong>{location.name}</strong>
-          <span className="notify-address">{location.address}</span>
           <span className="notify-meta">
-            {state.distanceKm !== null && <span className="notify-distance">{formatDistance(state.distanceKm)}</span>}
-            {status && (
-              <span className={`notify-hours${status.open ? " open" : ""}`}>{status.label}</span>
-            )}
+            {metaParts.map((part, i) => (
+              <span key={part.text}>
+                {i > 0 && <span aria-hidden="true"> • </span>}
+                <span className={part.className}>{part.text}</span>
+              </span>
+            ))}
           </span>
         </span>
         <button
@@ -88,7 +118,9 @@ export function Landing({ state, dispatch }: Props) {
       <TypedParagraph
         id="landing-title"
         greeting={state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
-        rest={"Tired? Run\u00a0down? Feeling great? Tell me how you're doing and I'll take it from there."}
+        rest={
+          "Tired? Run\u00a0down? Feeling great? Tell me how you're doing and I'll take it from there."
+        }
       />
 
       <div className="landing-space" />
@@ -104,9 +136,17 @@ export function Landing({ state, dispatch }: Props) {
                 className="addon"
                 aria-pressed={added}
                 aria-label={`${added ? "Remove" : "Add"} ${addOn.name}, ${price}`}
-                onClick={() => dispatch({ type: "toggleAddOn", addOn: addOn.id })}
+                onClick={() =>
+                  dispatch({ type: "toggleAddOn", addOn: addOn.id })
+                }
               >
-                <Image src={addOn.image} alt={addOn.alt} width={360} height={360} sizes="88px" />
+                <Image
+                  src={addOn.image}
+                  alt={addOn.alt}
+                  width={360}
+                  height={360}
+                  sizes="88px"
+                />
                 <span className="addon-name">{addOn.name}</span>
                 <span className="addon-price">{price}</span>
                 <span className="addon-plus" aria-hidden="true">
@@ -123,13 +163,19 @@ export function Landing({ state, dispatch }: Props) {
           className="composer composer-voice"
           aria-label="I'm feeling… Start your voice check-in"
           onClick={() => {
-            const start = () => flushSync(() => dispatch({ type: "startCheckIn" }));
-            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            if (document.startViewTransition && !reduceMotion) document.startViewTransition(start);
+            const start = () =>
+              flushSync(() => dispatch({ type: "startCheckIn" }));
+            const reduceMotion = window.matchMedia(
+              "(prefers-reduced-motion: reduce)",
+            ).matches;
+            if (document.startViewTransition && !reduceMotion)
+              document.startViewTransition(start);
             else start();
           }}
         >
-          <span className="composer-text composer-placeholder">I&apos;m feeling…</span>
+          <span className="composer-text composer-placeholder">
+            I&apos;m feeling…
+          </span>
           <VoiceOrb state="idle" small />
         </button>
       </div>
@@ -137,13 +183,19 @@ export function Landing({ state, dispatch }: Props) {
   );
 }
 
-const SAFETY_QUESTIONS: { field: keyof SafetyAnswers; legend: string; hint?: string; alert?: boolean }[] = [
+const SAFETY_QUESTIONS: {
+  field: keyof SafetyAnswers;
+  legend: string;
+  hint?: string;
+  alert?: boolean;
+}[] = [
   { field: "keepsLiquidsDown", legend: "Can you keep liquids down?" },
   { field: "repeatedVomiting", legend: "Have you been vomiting repeatedly?" },
   { field: "headInjury", legend: "Have you had a recent head injury?" },
   {
     field: "emergencySymptoms",
-    legend: "After drinking, is there any confusion, difficulty waking, seizures, or slow or irregular breathing?",
+    legend:
+      "After drinking, is there any confusion, difficulty waking, seizures, or slow or irregular breathing?",
     hint: "This applies to you or anyone you're with.",
     alert: true,
   },
@@ -165,7 +217,9 @@ export function Safety({ state, dispatch }: Props) {
             hint={question.hint}
             className={question.alert ? "alert" : ""}
             value={state.safety[question.field]}
-            onChange={(value) => dispatch({ type: "setSafety", field: question.field, value })}
+            onChange={(value) =>
+              dispatch({ type: "setSafety", field: question.field, value })
+            }
           />
         ))}
       </div>
@@ -192,10 +246,14 @@ export function EmergencyStop({ dispatch }: Props) {
       <div className="stop" role="alert">
         <Heading>In a real emergency, call 911</Heading>
         <p style={{ margin: "0 0 10px" }}>
-          Confusion, difficulty waking, seizures, or slow or irregular breathing after drinking need emergency care
-          right away. Don&apos;t wait for an IV visit, and don&apos;t leave the person alone.
+          Confusion, difficulty waking, seizures, or slow or irregular breathing
+          after drinking need emergency care right away. Don&apos;t wait for an
+          IV visit, and don&apos;t leave the person alone.
         </p>
-        <p className="small" style={{ margin: 0, color: "inherit", opacity: 0.8 }}>
+        <p
+          className="small"
+          style={{ margin: 0, color: "inherit", opacity: 0.8 }}
+        >
           Demo only: this screen doesn&apos;t place a call.{" "}
           <a href="https://www.niaaa.nih.gov/publications/brochures-and-fact-sheets/understanding-dangers-of-alcohol-overdose">
             NIAAA guidance
@@ -206,7 +264,11 @@ export function EmergencyStop({ dispatch }: Props) {
         This demo branch ends here.
       </p>
       <div className="actions">
-        <button type="button" className="btn btn-secondary btn-block" onClick={() => dispatch({ type: "reset" })}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-block"
+          onClick={() => dispatch({ type: "reset" })}
+        >
           Restart demo
         </button>
       </div>
@@ -219,22 +281,34 @@ export function MedicalStop({ dispatch }: Props) {
     <section className="screen">
       <div className="stop calm">
         <span className="label-tag">Simulated route</span>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", margin: "14px 0 6px" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 12,
+            alignItems: "center",
+            margin: "14px 0 6px",
+          }}
+        >
           <span className="icon-btn" aria-hidden="true">
             <Stethoscope />
           </span>
           <Heading>Let&apos;s get you checked first</Heading>
         </div>
         <p style={{ margin: 0, color: "var(--ink-soft)" }}>
-          Based on your answers, an IV visit isn&apos;t the right next step today. In a real visit, we&apos;d connect you
-          with a medical evaluation instead.
+          Based on your answers, an IV visit isn&apos;t the right next step
+          today. In a real visit, we&apos;d connect you with a medical
+          evaluation instead.
         </p>
       </div>
       <p className="small" style={{ marginTop: 18 }}>
         This demo branch ends here. No booking or recommendations are shown.
       </p>
       <div className="actions">
-        <button type="button" className="btn btn-secondary btn-block" onClick={() => dispatch({ type: "reset" })}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-block"
+          onClick={() => dispatch({ type: "reset" })}
+        >
           Restart demo
         </button>
       </div>

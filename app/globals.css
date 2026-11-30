@@ -299,6 +299,7 @@ a {
 .notify-body strong {
   font-weight: 600;
   font-size: 0.98rem;
+  line-height: 1.25;
 }
 
 .notify-body span {
@@ -387,6 +388,25 @@ a {
 .notify-body .notify-hours.open {
   color: #1d6b4f;
   font-weight: 500;
+}
+
+.notify-book {
+  flex: none;
+  align-self: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notify-book:hover {
+  background: #1f2232;
 }
 
 .notify-body .notify-address {

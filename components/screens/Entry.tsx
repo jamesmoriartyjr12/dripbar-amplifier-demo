@@ -73,6 +73,14 @@ export function Landing({ state, dispatch }: Props) {
             )}
           </span>
         </span>
+        <button
+          type="button"
+          className="notify-book"
+          aria-label={`Book a visit at ${location.name}`}
+          onClick={() => dispatch({ type: "bookFromLanding" })}
+        >
+          Book
+        </button>
       </div>
 
       <div className="landing-space" />

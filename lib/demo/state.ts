@@ -176,6 +176,7 @@ export type Action =
   | { type: "setLocation"; locationId: string; distanceKm?: number | null }
   | { type: "setName"; firstName: string | null }
   | { type: "startCheckIn" }
+  | { type: "bookFromLanding" }
   | { type: "toggleAddOn"; addOn: AddOnId }
   | { type: "chooseSlot"; slot: string }
   | { type: "setSafety"; field: keyof SafetyAnswers; value: boolean }
@@ -259,6 +260,9 @@ export function reducer(state: DemoState, action: Action): DemoState {
     case "startCheckIn": {
       return state.step === "landing" ? startVoice(state) : state;
     }
+    case "bookFromLanding":
+      // Booking skips the voice step, never the safety check: typed questions follow it, then recommendations.
+      return state.step === "landing" ? { ...state, typedInstead: true, voice: null, step: "safety" } : state;
     case "toggleAddOn": {
       const has = state.addOns.includes(action.addOn);
       return { ...state, addOns: has ? state.addOns.filter((id) => id !== action.addOn) : [...state.addOns, action.addOn] };

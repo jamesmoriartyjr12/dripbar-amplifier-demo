@@ -375,6 +375,16 @@ describe("landing personalization, distance and hours", () => {
     expect(openStatus(loc("newport-goddard-row"), at("2026-11-30T23:00:00Z")).open).toBe(false);
   });
 
+  it("Book on the location card goes to the safety check, then the typed questions", () => {
+    const booking = reducer(initialState(), { type: "bookFromLanding" });
+    expect(booking).toMatchObject({ step: "safety", typedInstead: true, voice: null });
+    expect(reducer(booking, { type: "back" }).step).toBe("landing");
+    const answered = run(SAFE_ANSWERS, booking);
+    expect(answered.step).toBe("questions");
+    expect(questionOrder(answered)).toEqual(["thirst", "nausea"]);
+    expect(reducer(run([{ type: "startCheckIn" }]), { type: "bookFromLanding" }).step).toBe("capture");
+  });
+
   it("starts the check-in from the landing", () => {
     expect(reducer(initialState(), { type: "startCheckIn" })).toMatchObject({ step: "capture", captureMode: "mic" });
   });

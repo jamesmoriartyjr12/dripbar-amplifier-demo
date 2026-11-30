@@ -104,7 +104,7 @@ export function Landing({ state, dispatch }: Props) {
 
       <TypedParagraph
         greeting={state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
-        rest={"How's it going today? We can detect hydration signals just from your voice."}
+        rest={"Tired? Run\u00a0down? Feeling great? Tell me how you're doing and I'll take it from there."}
       />
 
       <ul className="addons" aria-label="Quick shot add-ons">

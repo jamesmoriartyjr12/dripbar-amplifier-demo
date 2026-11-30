@@ -140,14 +140,6 @@ a {
   }
 }
 
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 20px 6px;
-}
-
 .wordmark {
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -267,8 +259,13 @@ a {
 
 /* ---------- Landing (shot home screen) ---------- */
 
-.landing {
-  padding-top: 6px;
+.stage:not([data-step="capture"]) .screen {
+  padding-top: 20px;
+}
+
+/* Spacers above and below the greeting center it in the open space, apart from the tiles. */
+.landing .typed-thread {
+  margin: 0;
 }
 
 .notify {
@@ -470,7 +467,7 @@ a {
 
 .landing-space {
   flex: 1;
-  min-height: 72px;
+  min-height: 40px;
 }
 
 .how {
@@ -676,6 +673,10 @@ a {
   text-align: left;
 }
 
+.composer-voice {
+  padding-left: 20px;
+}
+
 .composer:hover {
   background: #fff;
 }
@@ -693,15 +694,6 @@ a {
 .composer-placeholder {
   background: none;
   color: var(--muted);
-}
-
-.composer-end.composer-mic {
-  background: var(--ink);
-}
-
-.composer-mic svg {
-  width: 20px;
-  height: 20px;
 }
 
 .composer-end {
@@ -1564,12 +1556,6 @@ a {
 }
 
 /* ---------- Topbar: official logo ---------- */
-
-.topbar .logo {
-  display: block;
-  width: auto;
-  height: 30px;
-}
 
 /* ---------- Landing add-on tiles ---------- */
 

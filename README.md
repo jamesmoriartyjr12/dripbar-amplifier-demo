@@ -21,7 +21,7 @@ npm run lint
 
 ## Hosted demo
 
-The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted build sets no secrets, so it runs in demo mode: Amplifier credentials aren't configured there, the live routes answer "not configured", and **Tap to talk** uses the on-device simulated result. To turn live mode on for the hosted app you would add `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_PRESENTER_KEY` as app secrets; without the presenter key, live stays off there.
+The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted build sets no secrets, so it runs in demo mode: Amplifier credentials aren't configured there, the live routes answer "not configured", and **Tap to talk** uses the on-device simulated result. To turn live mode on for the hosted app you would add `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_PRESENTER_KEY` as app secrets; without the presenter key, live stays off.
 
 ## Hidden demo switches
 
@@ -64,8 +64,8 @@ Customer copy never names a sign or says the voice found anything. Recommendatio
 
 **Verified with real credentials (Nov 23, 2026).** All five signs returned completed results from the real API, and the adapter matched its requests, job statuses, result fields and error bodies with no changes. The in-app live journey also ran end to end: consent, recording, polling, then the promoted question tagged Live analysis.
 
-1. Copy `.env.example` to `.env.local` and set **both** `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` (server-only). Amplifier requires the `X-Account-ID` header on every request, so with only the key set the API returns 401 and the app keeps live mode off.
-2. Restart `npm run dev` and open `http://localhost:3000/?live=1`. **Tap to talk** then shows a **Live analysis** tag while recording and sends the recording to Amplifier instead of showing the simulated result.
+1. Copy `.env.example` to `.env.local` and set **both** `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` (server-only), plus a `DEMO_PRESENTER_KEY` of your choice. Amplifier requires the `X-Account-ID` header on every request, so with only the key set the API returns 401 and the app keeps live mode off.
+2. Restart `npm run dev` and open `http://localhost:3000/?live=1&key=<your presenter key>`. **Tap to talk** then shows a **Live analysis** tag while recording and sends the recording to Amplifier instead of showing the simulated result.
 3. The customer sees a consent screen before the microphone opens or any audio leaves the device.
 
 How it works:
@@ -76,7 +76,7 @@ How it works:
 - The server reads `result.signal.level` and `result.audio_quality.issues`. It returns only an interpreted outcome, never raw scores or narratives. Audio and payloads are not logged.
 - Microphone denial, poor audio, bad credentials, failed or timed-out jobs, and the wait limit all fall back to the standard questions, showing the real status. A **Use the demo sample instead** link switches back to the labeled sample.
 
-Access is limited to the presenter. Without `DEMO_PRESENTER_KEY`, live routes answer only requests addressed to `localhost` from a loopback client, and only under `npm run dev`; a production build (`npm start` or the hosted app) always needs the key. With it set, requests must send the key: open the demo once with `?live=1&key=<value>`, and the key moves to session storage and is removed from the URL. Each server process allows 12 uploads and 200 polls per 15 minutes, and uploads are capped at 3 MB.
+Access is limited to the presenter. Live routes always need `DEMO_PRESENTER_KEY`, including under `npm run dev`, because request headers can't prove a request is local. Without it, live stays off. Requests must send the key: open the demo once with `?live=1&key=<value>`, and the key moves to session storage and is removed from the URL. Each server process allows 12 uploads and 200 polls per 15 minutes, and uploads are capped at 3 MB.
 
 **Without credentials:** `node scripts/mock-amplifier.mjs 4010` runs a local stand-in. Start the app with `AMPLIFIER_ACCOUNT_ID=x AMPLIFIER_API_KEY=mock-good AMPLIFIER_BASE_URL=http://localhost:4010 npm run dev`. The API keys `mock-bad-key`, `mock-noisy`, `mock-failed` and `mock-slow` exercise the failure routes.
 

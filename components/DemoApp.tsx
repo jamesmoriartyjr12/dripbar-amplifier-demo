@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useReducer, useRef, useSyncExternalStore } from "react";
 import { distanceKm, locationById, nearestLocation } from "@/lib/demo/locations";
 import { firstNameFromParam, initialState, reducer, scenarioFromParam } from "@/lib/demo/state";
@@ -125,18 +124,6 @@ export function DemoApp() {
   return (
     <div className="stage" data-step={state.step}>
       <div className="device">
-        {state.step === "capture" ? null : (
-          <header className="topbar">
-            <Image
-              className="logo"
-              src="/brand/dripbar-wordmark.svg"
-              alt="DRIPBaR"
-              width={56}
-              height={32}
-              priority
-            />
-          </header>
-        )}
         <OrbProvider variant={orb}>
           <main key={state.step} className="main">
             {screen}

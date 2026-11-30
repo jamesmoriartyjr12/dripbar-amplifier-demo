@@ -4,7 +4,7 @@ import { interpretJob, promotesQuestion } from "@/lib/amplifier/interpret";
 import { handleAnalyze, handleJob } from "@/lib/amplifier/routes";
 import { checkPresenterAccess, resetBudgets } from "@/lib/amplifier/access";
 import { analyzeLive } from "@/lib/amplifier/client";
-import { doneJob, ENV, JOB_ID, json, queuedJob } from "./fixtures";
+import { doneJob, ENV, JOB_ID, json, PRESENTER_HEADERS, queuedJob } from "./fixtures";
 
 const config = { accountId: "acct-test", apiKey: "key-test", baseUrl: "https://amp.test" };
 
@@ -100,31 +100,35 @@ describe("adapter", () => {
 describe("route handlers", () => {
   beforeEach(() => resetBudgets());
 
-  it("never treats a production build as local: it needs the presenter key", () => {
-    const local = new Request("http://localhost:3000/x", { headers: { host: "localhost:3000" } });
+  it("requires the presenter key everywhere, even for requests that claim to be local", () => {
+    const local = new Request("http://localhost:3000/x", { headers: { host: "localhost:3000", "x-forwarded-for": "::1" } });
+    expect(checkPresenterAccess(local, {}).ok).toBe(false);
+    expect(checkPresenterAccess(local, { NODE_ENV: "development" }).ok).toBe(false);
     expect(checkPresenterAccess(local, { NODE_ENV: "production" }).ok).toBe(false);
-    const keyed = new Request("http://localhost:3000/x", { headers: { "x-presenter-key": "k" } });
-    expect(checkPresenterAccess(keyed, { NODE_ENV: "production", DEMO_PRESENTER_KEY: "k" }).ok).toBe(true);
+    const keyed = { DEMO_PRESENTER_KEY: "sunday" };
+    expect(checkPresenterAccess(local, keyed).ok).toBe(false);
+    const wrong = new Request("https://demo.example.com/x", { headers: { "x-presenter-key": "monday" } });
+    expect(checkPresenterAccess(wrong, keyed).ok).toBe(false);
+    const right = new Request("https://demo.example.com/x", { headers: { "x-presenter-key": "sunday" } });
+    expect(checkPresenterAccess(right, keyed).ok).toBe(true);
+    expect(checkPresenterAccess(right, { ...keyed, NODE_ENV: "production" }).ok).toBe(true);
   });
 
-  it("requires presenter access: localhost only unless a presenter key is set", () => {
-    expect(checkPresenterAccess(new Request("http://localhost:3000/x"), {}).ok).toBe(true);
-    expect(checkPresenterAccess(new Request("https://demo.example.com/x"), {}).ok).toBe(false);
-    const spoofed = new Request("http://localhost:3000/x", { headers: { host: "demo.example.com" } });
-    expect(checkPresenterAccess(spoofed, {}).ok).toBe(false);
-    const proxied = new Request("http://localhost:3000/x", { headers: { host: "localhost:3000", "x-forwarded-for": "203.0.113.9" } });
-    expect(checkPresenterAccess(proxied, {}).ok).toBe(false);
-    const local = new Request("http://localhost:3000/x", { headers: { host: "localhost:3000", "x-forwarded-for": "::1" } });
-    expect(checkPresenterAccess(local, {}).ok).toBe(true);
-    const keyed = { DEMO_PRESENTER_KEY: "sunday" };
-    expect(checkPresenterAccess(new Request("https://demo.example.com/x"), keyed).ok).toBe(false);
-    expect(
-      checkPresenterAccess(new Request("https://demo.example.com/x", { headers: { "x-presenter-key": "sunday" } }), keyed).ok,
-    ).toBe(true);
+  it("refuses a live upload without the presenter key, even from localhost", async () => {
+    const fetchImpl = vi.fn();
+    const response = await handleAnalyze(
+      new Request("http://localhost:3000/api", { method: "POST", headers: { host: "localhost:3000" }, body: audioForm() }),
+      ENV,
+      { fetchImpl: fetchImpl as typeof fetch },
+    );
+    expect(response.status).toBe(403);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("refuses when credentials are not configured", async () => {
-    const response = await handleAnalyze(new Request("http://localhost/api", { method: "POST", body: audioForm() }), {});
+    const response = await handleAnalyze(new Request("http://localhost/api", { headers: PRESENTER_HEADERS, method: "POST", body: audioForm() }), {
+      DEMO_PRESENTER_KEY: ENV.DEMO_PRESENTER_KEY,
+    });
     expect(response.status).toBe(503);
     expect((await response.json()).analysis.status).toBe("not configured");
   });
@@ -132,7 +136,7 @@ describe("route handlers", () => {
   it("rejects oversized audio before calling upstream", async () => {
     const fetchImpl = vi.fn();
     const response = await handleAnalyze(
-      new Request("http://localhost/api", { method: "POST", body: audioForm(4 * 1024 * 1024) }),
+      new Request("http://localhost/api", { headers: PRESENTER_HEADERS, method: "POST", body: audioForm(4 * 1024 * 1024) }),
       ENV,
       { fetchImpl: fetchImpl as typeof fetch },
     );
@@ -142,13 +146,13 @@ describe("route handlers", () => {
 
   it("returns only the interpreted analysis, never raw scores", async () => {
     const submitted = await handleAnalyze(
-      new Request("http://localhost/api", { method: "POST", body: audioForm() }),
+      new Request("http://localhost/api", { headers: PRESENTER_HEADERS, method: "POST", body: audioForm() }),
       ENV,
       { fetchImpl: (async () => json(queuedJob())) as typeof fetch },
     );
     expect(await submitted.json()).toEqual({ jobId: JOB_ID, analysis: { kind: "pending", status: "queued" } });
 
-    const polled = await handleJob(new Request("http://localhost/api"), JOB_ID, ENV, {
+    const polled = await handleJob(new Request("http://localhost/api", { headers: PRESENTER_HEADERS }), JOB_ID, ENV, {
       fetchImpl: (async () => json(doneJob())) as typeof fetch,
     });
     const body = await polled.json();
@@ -158,7 +162,7 @@ describe("route handlers", () => {
 
   it("surfaces upstream bad credentials with the real status", async () => {
     const response = await handleAnalyze(
-      new Request("http://localhost/api", { method: "POST", body: audioForm() }),
+      new Request("http://localhost/api", { headers: PRESENTER_HEADERS, method: "POST", body: audioForm() }),
       ENV,
       { fetchImpl: (async () => json({ code: "UNAUTHORIZED", message: "bad" }, 401)) as typeof fetch },
     );
@@ -174,17 +178,17 @@ describe("route handlers", () => {
     }) as typeof fetch;
     const form = audioForm();
     form.append("sign", "stress");
-    await handleAnalyze(new Request("http://localhost/api", { method: "POST", body: form }), ENV, { fetchImpl });
+    await handleAnalyze(new Request("http://localhost/api", { headers: PRESENTER_HEADERS, method: "POST", body: form }), ENV, { fetchImpl });
     expect(seen).toEqual(["https://api.amplifierhealth.com/v2/signs/stress/analyze"]);
 
     const bad = audioForm();
     bad.append("sign", "substance-use-pattern");
-    const response = await handleAnalyze(new Request("http://localhost/api", { method: "POST", body: bad }), ENV, { fetchImpl });
+    const response = await handleAnalyze(new Request("http://localhost/api", { headers: PRESENTER_HEADERS, method: "POST", body: bad }), ENV, { fetchImpl });
     expect(response.status).toBe(400);
   });
 
   it("validates job ids", async () => {
-    const response = await handleJob(new Request("http://localhost/api"), "../../etc", ENV);
+    const response = await handleJob(new Request("http://localhost/api", { headers: PRESENTER_HEADERS }), "../../etc", ENV);
     expect(response.status).toBe(400);
   });
 });

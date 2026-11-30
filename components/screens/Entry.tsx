@@ -6,7 +6,7 @@ import { formatDistance, openStatus } from "@/lib/demo/locations";
 import { currentLocation, type Action, type DemoState, type SafetyAnswers } from "@/lib/demo/state";
 import { VoiceOrb } from "../VoiceOrb";
 import Image from "next/image";
-import { CheckSmall, Heading, Mic, Plus, ScreenHead, Stethoscope, YesNo } from "../ui";
+import { CheckSmall, Heading, Plus, ScreenHead, Stethoscope, YesNo } from "../ui";
 
 interface Props {
   state: DemoState;
@@ -107,6 +107,8 @@ export function Landing({ state, dispatch }: Props) {
         rest={"Tired? Run\u00a0down? Feeling great? Tell me how you're doing and I'll take it from there."}
       />
 
+      <div className="landing-space" />
+
       <ul className="addons" aria-label="Quick shot add-ons">
         {ADD_ONS.map((addOn) => {
           const added = state.addOns.includes(addOn.id);
@@ -138,11 +140,8 @@ export function Landing({ state, dispatch }: Props) {
           aria-label="I'm feeling… Start your voice check-in"
           onClick={() => dispatch({ type: "startCheckIn" })}
         >
-          <VoiceOrb state="idle" small />
           <span className="composer-text composer-placeholder">I&apos;m feeling…</span>
-          <span className="composer-end composer-mic" aria-hidden="true">
-            <Mic />
-          </span>
+          <VoiceOrb state="idle" small />
         </button>
       </div>
     </section>

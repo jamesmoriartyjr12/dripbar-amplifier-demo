@@ -14,32 +14,71 @@ interface Options {
   onStatus?: (status: string) => void;
 }
 
-const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const defaultSleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function toRecord(analysis: VoiceAnalysis | undefined, fallbackStatus: string, sign: SignSlug): VoiceRecord | null {
-  if (!analysis) return { source: "live", kind: "failed", status: fallbackStatus, message: "No analysis was returned." };
+function toRecord(
+  analysis: VoiceAnalysis | undefined,
+  fallbackStatus: string,
+  sign: SignSlug,
+): VoiceRecord | null {
+  if (!analysis)
+    return {
+      source: "live",
+      kind: "failed",
+      status: fallbackStatus,
+      message: "No analysis was returned.",
+    };
   switch (analysis.kind) {
     case "pending":
       return null;
     case "signal":
-      return { source: "live", kind: "signal", sign, level: analysis.level, issues: analysis.issues };
+      return {
+        source: "live",
+        kind: "signal",
+        sign,
+        level: analysis.level,
+        issues: analysis.issues,
+      };
     case "unsuitable":
-      return { source: "live", kind: "unsuitable", sign, level: analysis.level, issues: analysis.issues };
+      return {
+        source: "live",
+        kind: "unsuitable",
+        sign,
+        level: analysis.level,
+        issues: analysis.issues,
+      };
     case "failed":
-      return { source: "live", kind: "failed", status: analysis.status, message: analysis.message };
+      return {
+        source: "live",
+        kind: "failed",
+        status: analysis.status,
+        message: analysis.message,
+      };
   }
 }
 
-async function readAnalysis(response: Response): Promise<{ jobId?: string; analysis?: VoiceAnalysis }> {
-  return (await response.json().catch(() => ({}))) as { jobId?: string; analysis?: VoiceAnalysis };
+async function readAnalysis(
+  response: Response,
+): Promise<{ jobId?: string; analysis?: VoiceAnalysis }> {
+  return (await response.json().catch(() => ({}))) as {
+    jobId?: string;
+    analysis?: VoiceAnalysis;
+  };
 }
 
 /** Submits one recording and polls with a bounded wait. Always resolves to a record. */
-export async function analyzeLive(audio: Blob, sign: SignSlug, options: Options = {}): Promise<VoiceRecord> {
+export async function analyzeLive(
+  audio: Blob,
+  sign: SignSlug,
+  options: Options = {},
+): Promise<VoiceRecord> {
   const doFetch = options.fetchImpl ?? fetch;
   const sleep = options.sleep ?? defaultSleep;
   const now = options.now ?? Date.now;
-  const headers: Record<string, string> = options.presenterKey ? { "x-presenter-key": options.presenterKey } : {};
+  const headers: Record<string, string> = options.presenterKey
+    ? { "x-presenter-key": options.presenterKey }
+    : {};
   const startedAt = now();
 
   try {
@@ -55,22 +94,41 @@ export async function analyzeLive(audio: Blob, sign: SignSlug, options: Options 
     });
     const first = await readAnalysis(submitted);
     const done = toRecord(first.analysis, `HTTP ${submitted.status}`, sign);
-    if (done || !submitted.ok) return done ?? { source: "live", kind: "failed", status: `HTTP ${submitted.status}`, message: "Upload failed." };
-    if (!first.jobId) return { source: "live", kind: "failed", status: "no job id", message: "Amplifier did not return a job." };
-    if (first.analysis?.kind === "pending") options.onStatus?.(first.analysis.status);
+    if (done || !submitted.ok)
+      return (
+        done ?? {
+          source: "live",
+          kind: "failed",
+          status: `HTTP ${submitted.status}`,
+          message: "Upload failed.",
+        }
+      );
+    if (!first.jobId)
+      return {
+        source: "live",
+        kind: "failed",
+        status: "no job id",
+        message: "Amplifier did not return a job.",
+      };
+    if (first.analysis?.kind === "pending")
+      options.onStatus?.(first.analysis.status);
 
     while (now() - startedAt < MAX_WAIT_MS) {
       await sleep(POLL_INTERVAL_MS);
       if (options.signal?.aborted) break;
-      const polled = await doFetch(`/api/amplifier/jobs/${encodeURIComponent(first.jobId)}`, {
-        headers,
-        signal: options.signal,
-        cache: "no-store",
-      });
+      const polled = await doFetch(
+        `/api/amplifier/jobs/${encodeURIComponent(first.jobId)}`,
+        {
+          headers,
+          signal: options.signal,
+          cache: "no-store",
+        },
+      );
       const body = await readAnalysis(polled);
       const record = toRecord(body.analysis, `HTTP ${polled.status}`, sign);
       if (record) return record;
-      if (body.analysis?.kind === "pending") options.onStatus?.(body.analysis.status);
+      if (body.analysis?.kind === "pending")
+        options.onStatus?.(body.analysis.status);
     }
     return {
       source: "live",

@@ -1,9 +1,23 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useSyncExternalStore } from "react";
-import { distanceKm, locationById, nearestLocation } from "@/lib/demo/locations";
-import { firstNameFromParam, initialState, reducer, scenarioFromParam } from "@/lib/demo/state";
-import { DEFAULT_ORB, OrbProvider, orbFromParam, type OrbVariant } from "./orbs";
+import {
+  distanceKm,
+  locationById,
+  nearestLocation,
+} from "@/lib/demo/locations";
+import {
+  firstNameFromParam,
+  initialState,
+  reducer,
+  scenarioFromParam,
+} from "@/lib/demo/state";
+import {
+  DEFAULT_ORB,
+  OrbProvider,
+  orbFromParam,
+  type OrbVariant,
+} from "./orbs";
 import { EmergencyStop, Landing, MedicalStop, Safety } from "./screens/Entry";
 import { Capture, Consent } from "./screens/Voice";
 import { Booked, Booking, Questions, Recommended } from "./screens/Results";
@@ -23,7 +37,9 @@ export function DemoApp() {
   const firstRender = useRef(true);
   const orb = useSyncExternalStore<OrbVariant>(
     noSubscribe,
-    () => orbFromParam(new URLSearchParams(window.location.search).get("orb")) ?? DEFAULT_ORB,
+    () =>
+      orbFromParam(new URLSearchParams(window.location.search).get("orb")) ??
+      DEFAULT_ORB,
     () => DEFAULT_ORB,
   );
 
@@ -45,7 +61,12 @@ export function DemoApp() {
           dispatch({
             type: "setLocation",
             locationId: nearest.id,
-            distanceKm: distanceKm(coords.latitude, coords.longitude, nearest.lat, nearest.lng),
+            distanceKm: distanceKm(
+              coords.latitude,
+              coords.longitude,
+              nearest.lat,
+              nearest.lng,
+            ),
           });
         },
         () => undefined,
@@ -53,13 +74,15 @@ export function DemoApp() {
       );
     }
 
-    const key = url.searchParams.get("key");
-    if (key !== null) {
-      sessionStorage.setItem(KEY_STORAGE, key);
+    // The key travels in the fragment, which browsers never send to servers or in Referer headers.
+    const key = new URLSearchParams(url.hash.slice(1)).get("key");
+    if (key !== null || url.searchParams.has("key")) {
+      if (key) sessionStorage.setItem(KEY_STORAGE, key);
       url.searchParams.delete("key");
+      url.hash = "";
       window.history.replaceState(null, "", url);
     }
-    const presenterKey = key ?? sessionStorage.getItem(KEY_STORAGE) ?? "";
+    const presenterKey = (key || sessionStorage.getItem(KEY_STORAGE)) ?? "";
     if (presenterKey) dispatch({ type: "setPresenterKey", key: presenterKey });
 
     if (url.searchParams.get("live") === "1") {
@@ -68,8 +91,9 @@ export function DemoApp() {
         headers: presenterKey ? { "x-presenter-key": presenterKey } : {},
       })
         .then((response) => response.json())
-        .then((status: { configured?: boolean; presenterAccess?: boolean }) => {
-          if (status.configured && status.presenterAccess) dispatch({ type: "setLiveEnabled", enabled: true });
+        .then((status: { live?: boolean }) => {
+          if (status.live === true)
+            dispatch({ type: "setLiveEnabled", enabled: true });
         })
         .catch(() => undefined);
     }

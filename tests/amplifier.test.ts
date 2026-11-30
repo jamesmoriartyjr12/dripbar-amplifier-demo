@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getJob, readAmplifierConfig, submitSignAnalysis, AmplifierError } from "@/lib/amplifier/adapter";
 import { interpretJob, promotesQuestion } from "@/lib/amplifier/interpret";
-import { handleAnalyze, handleJob } from "@/lib/amplifier/routes";
+import { handleAnalyze, handleJob, handleStatus } from "@/lib/amplifier/routes";
 import { checkPresenterAccess, resetBudgets } from "@/lib/amplifier/access";
 import { analyzeLive } from "@/lib/amplifier/client";
 import { doneJob, ENV, JOB_ID, json, PRESENTER_HEADERS, queuedJob } from "./fixtures";
@@ -223,5 +223,23 @@ describe("browser client polling", () => {
       json({ analysis: { kind: "failed", status: "HTTP 401 UNAUTHORIZED", message: "bad" } }, 401);
     const record = await analyzeLive(new Blob(["x"]), "fatigue", { fetchImpl: fetchImpl as typeof fetch, ...clock() });
     expect(record).toMatchObject({ kind: "failed", status: "HTTP 401 UNAUTHORIZED" });
+  });
+});
+
+describe("presenter key hardening", () => {
+  beforeEach(() => resetBudgets());
+  const withKey = (key: string) => new Request("http://demo.test/api/amplifier/status", { headers: { "x-presenter-key": key } });
+
+  it("locks out every key after 20 wrong guesses", () => {
+    for (let i = 0; i < 20; i++) expect(checkPresenterAccess(withKey(`guess-${i}`), ENV)).toMatchObject({ httpStatus: 403 });
+    expect(checkPresenterAccess(withKey(ENV.DEMO_PRESENTER_KEY), ENV)).toMatchObject({ ok: false, httpStatus: 429 });
+    expect(checkPresenterAccess(withKey(ENV.DEMO_PRESENTER_KEY), ENV, Date.now() + 16 * 60_000)).toEqual({ ok: true });
+  });
+
+  it("status reveals only whether live is available to this caller", async () => {
+    expect(await handleStatus(new Request("http://demo.test/api/amplifier/status"), ENV).json()).toEqual({ live: false });
+    expect(await handleStatus(withKey("wrong"), ENV).json()).toEqual({ live: false });
+    expect(await handleStatus(withKey(ENV.DEMO_PRESENTER_KEY), { DEMO_PRESENTER_KEY: ENV.DEMO_PRESENTER_KEY }).json()).toEqual({ live: false });
+    expect(await handleStatus(withKey(ENV.DEMO_PRESENTER_KEY), ENV).json()).toEqual({ live: true });
   });
 });

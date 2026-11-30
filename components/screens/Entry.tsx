@@ -187,7 +187,6 @@ const SAFETY_QUESTIONS: {
   field: keyof SafetyAnswers;
   legend: string;
   hint?: string;
-  alert?: boolean;
 }[] = [
   { field: "keepsLiquidsDown", legend: "Can you keep liquids down?" },
   { field: "repeatedVomiting", legend: "Have you been vomiting repeatedly?" },
@@ -197,7 +196,6 @@ const SAFETY_QUESTIONS: {
     legend:
       "After drinking, is there any confusion, difficulty waking, seizures, or slow or irregular breathing?",
     hint: "This applies to you or anyone you're with.",
-    alert: true,
   },
 ];
 
@@ -206,16 +204,13 @@ export function Safety({ state, dispatch }: Props) {
   return (
     <section className="screen">
       <ScreenHead onBack={() => dispatch({ type: "back" })} />
-      <p className="eyebrow">Safety first</p>
-      <Heading>A quick safety check</Heading>
-      <p className="lede">Four quick questions before we suggest anything.</p>
+      <Heading className="sr-only">A quick safety check</Heading>
       <div className="stack">
         {SAFETY_QUESTIONS.map((question) => (
           <YesNo
             key={question.field}
             legend={question.legend}
             hint={question.hint}
-            className={question.alert ? "alert" : ""}
             value={state.safety[question.field]}
             onChange={(value) =>
               dispatch({ type: "setSafety", field: question.field, value })

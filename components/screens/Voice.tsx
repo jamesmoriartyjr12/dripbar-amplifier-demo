@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, type Dispatch } from "react";
 import { analyzeLive } from "@/lib/amplifier/client";
-import { MicrophoneError, startRecording, type Recording } from "@/lib/audio/recorder";
+import {
+  MicrophoneError,
+  startRecording,
+  type Recording,
+} from "@/lib/audio/recorder";
 import {
   LIVE_CLIP_SECONDS,
   LIVE_MIN_SECONDS,
@@ -10,7 +14,13 @@ import {
   SAMPLE_PLAYBACK_MS,
   SAMPLE_TRANSCRIPTS,
 } from "@/lib/demo/content";
-import { sampleVoiceRecord, scenarioInfo, type Action, type DemoState, type VoiceRecord } from "@/lib/demo/state";
+import {
+  sampleVoiceRecord,
+  scenarioInfo,
+  type Action,
+  type DemoState,
+  type VoiceRecord,
+} from "@/lib/demo/state";
 import { VoiceOrb } from "../VoiceOrb";
 import { Close, Drip, Heading, Keyboard, ScreenHead } from "../ui";
 
@@ -26,25 +36,40 @@ export function Consent({ state, dispatch }: Props) {
       <p className="eyebrow">Before we record</p>
       <Heading>Is it okay to use your microphone?</Heading>
       <div className="card stack" style={{ gap: 10 }}>
-        <p style={{ margin: 0 }}>When you continue, we&apos;ll record about 22 seconds of your voice.</p>
+        <p style={{ margin: 0 }}>
+          When you continue, we&apos;ll record about 22 seconds of your voice.
+        </p>
         {state.liveEnabled ? (
           <p style={{ margin: 0 }}>
-            The recording is sent to our technology partner, Amplifier Health, for a voice analysis that helps choose
-            your next question. It isn&apos;t a diagnosis.
+            The recording is sent to our technology partner, Amplifier Health,
+            for a voice analysis that helps choose your next question. It
+            isn&apos;t a diagnosis.
           </p>
         ) : (
           <p style={{ margin: 0 }}>
-            This is a demo: the recording stays on this device and isn&apos;t sent anywhere. The result you see next is
-            simulated, and it isn&apos;t a diagnosis.
+            This is a demo: the recording stays on this device and isn&apos;t
+            sent anywhere. The result you see next is simulated, and it
+            isn&apos;t a diagnosis.
           </p>
         )}
-        <p style={{ margin: 0 }}>The audio is discarded from this device {state.liveEnabled ? "after the analysis" : "as soon as you stop"}.</p>
+        <p style={{ margin: 0 }}>
+          The audio is discarded from this device{" "}
+          {state.liveEnabled ? "after the analysis" : "as soon as you stop"}.
+        </p>
       </div>
       <div className="actions">
-        <button type="button" className="btn btn-primary btn-block" onClick={() => dispatch({ type: "consentGiven" })}>
+        <button
+          type="button"
+          className="btn btn-primary btn-block"
+          onClick={() => dispatch({ type: "consentGiven" })}
+        >
           I agree, start recording
         </button>
-        <button type="button" className="btn btn-ghost" onClick={() => dispatch({ type: "typeInstead" })}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => dispatch({ type: "typeInstead" })}
+        >
           <Keyboard /> Type instead
         </button>
       </div>
@@ -60,7 +85,11 @@ function formatClock(seconds: number) {
 }
 
 function syntheticLevel(t: number) {
-  return 0.35 + 0.3 * Math.sin(t * 7.1) * Math.sin(t * 2.3) + 0.25 * Math.abs(Math.sin(t * 13.7));
+  return (
+    0.35 +
+    0.3 * Math.sin(t * 7.1) * Math.sin(t * 2.3) +
+    0.25 * Math.abs(Math.sin(t * 13.7))
+  );
 }
 
 type MicSource = "pending" | "real" | "simulated";
@@ -95,7 +124,12 @@ export function Capture({ state, dispatch }: Props) {
       setPhase("thinking");
       pushLevel(0);
       const record = sampleVoiceRecord(state.scenario);
-      timers.push(setTimeout(() => finish(record), record.kind === "timeout" ? 3200 : 1800));
+      timers.push(
+        setTimeout(
+          () => finish(record),
+          record.kind === "timeout" ? 3200 : 1800,
+        ),
+      );
     };
     /** Runs the 20-second timer; `read` supplies each frame's level. */
     const runClock = (read: (seconds: number) => number, done: () => void) => {
@@ -116,7 +150,10 @@ export function Capture({ state, dispatch }: Props) {
     if (mode === "sample") {
       const started = performance.now();
       const tick = () => {
-        const progress = Math.min(1, (performance.now() - started) / SAMPLE_PLAYBACK_MS);
+        const progress = Math.min(
+          1,
+          (performance.now() - started) / SAMPLE_PLAYBACK_MS,
+        );
         setElapsed(progress * SAMPLE_CLIP_SECONDS);
         pushLevel(progress < 1 ? syntheticLevel(progress * 20) : 0);
         if (progress < 1) {
@@ -179,11 +216,20 @@ export function Capture({ state, dispatch }: Props) {
           recordingRef.current = recording;
           setMicSource("real");
           stopRef.current = () => void analyze(recording);
-          runClock(() => recording.level(), () => void analyze(recording));
+          runClock(
+            () => recording.level(),
+            () => void analyze(recording),
+          );
         })
         .catch((error: unknown) => {
-          const status = error instanceof MicrophoneError ? error.status : "microphone unavailable";
-          const message = error instanceof Error ? error.message : "The microphone could not be opened.";
+          const status =
+            error instanceof MicrophoneError
+              ? error.status
+              : "microphone unavailable";
+          const message =
+            error instanceof Error
+              ? error.message
+              : "The microphone could not be opened.";
           finish({ source: "live", kind: "failed", status, message });
         });
     }
@@ -200,11 +246,18 @@ export function Capture({ state, dispatch }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const clipSeconds = mode === "sample" ? SAMPLE_CLIP_SECONDS : LIVE_CLIP_SECONDS;
+  const clipSeconds =
+    mode === "sample" ? SAMPLE_CLIP_SECONDS : LIVE_CLIP_SECONDS;
   const words = transcript.split(" ");
-  const shownWords = mode === "sample" ? Math.round((elapsed / SAMPLE_CLIP_SECONDS) * words.length) : 0;
+  const shownWords =
+    mode === "sample"
+      ? Math.round((elapsed / SAMPLE_CLIP_SECONDS) * words.length)
+      : 0;
   const recording = phase === "listening" && micSource !== "pending";
-  const canStop = mode === "mic" ? recording : live && recording && elapsed >= LIVE_MIN_SECONDS;
+  const canStop =
+    mode === "mic"
+      ? recording
+      : live && recording && elapsed >= LIVE_MIN_SECONDS;
   const tag = live
     ? "Live analysis"
     : mode === "sample"
@@ -214,42 +267,81 @@ export function Capture({ state, dispatch }: Props) {
         : "Your microphone · result simulated";
 
   let prompt: string;
-  if (phase === "thinking") prompt = mode === "mic" ? "Thanks, that's plenty. Your recording was discarded." : "Thanks, that's plenty.";
+  if (phase === "thinking")
+    prompt =
+      mode === "mic"
+        ? "Thanks, that's plenty. Your recording was discarded."
+        : "Thanks, that's plenty.";
   else if (micSource === "pending") prompt = "Opening your microphone…";
-  else if (micSource === "simulated") prompt = "No microphone available, so we're simulating this recording.";
+  else if (micSource === "simulated")
+    prompt = "No microphone available, so we're simulating this recording.";
   else prompt = "Start speaking… tell us how this morning is going.";
 
   const heard = phase === "thinking" && mode === "sample" ? transcript : null;
-  const stopLabel = canStop ? "Stop recording" : live ? `Keep going, ${LIVE_MIN_SECONDS} seconds minimum` : "Recording";
+  /** While recording, the screen is just the orb; only the sample's transcript writes itself in up top. */
+  const showTop = phase === "thinking" || (mode === "sample" && shownWords > 0);
+  const stopLabel = canStop
+    ? "Stop recording"
+    : live
+      ? `Keep going, ${LIVE_MIN_SECONDS} seconds minimum`
+      : "Recording";
 
   return (
-    <section className="voice-screen" data-phase={phase} aria-labelledby="capture-title">
+    <section
+      className="voice-screen"
+      data-phase={phase}
+      aria-labelledby="capture-title"
+    >
       <div className="voice-glow" />
       <h1 id="capture-title" className="sr-only">
         {phase === "listening" ? "Listening" : "Choosing your next question"}
       </h1>
       <div className="voice-top">
-        <p className={`transcript${heard || (phase === "thinking" && mode !== "sample") ? " heard" : ""}`} aria-live="off">
-          {heard ? (
-            heard
-          ) : mode !== "sample" || shownWords === 0 ? (
-            <span className={phase === "thinking" ? undefined : "placeholder"}>{mode === "sample" ? "Start speaking" : prompt}</span>
-          ) : (
-            <>
-              {words.slice(0, shownWords).join(" ")}{" "}
-              <span className="pending">{words.slice(shownWords).join(" ")}</span>
-            </>
-          )}
-        </p>
-        <button type="button" className="voice-close" onClick={() => dispatch({ type: "back" })} aria-label="Cancel and go back">
+        {showTop ? (
+          <p
+            className={`transcript${heard || (phase === "thinking" && mode !== "sample") ? " heard" : ""}`}
+            aria-live="off"
+          >
+            {heard ? (
+              heard
+            ) : mode !== "sample" || shownWords === 0 ? (
+              <span
+                className={phase === "thinking" ? undefined : "placeholder"}
+              >
+                {mode === "sample" ? "Start speaking" : prompt}
+              </span>
+            ) : (
+              <>
+                {words.slice(0, shownWords).join(" ")}{" "}
+                <span className="pending">
+                  {words.slice(shownWords).join(" ")}
+                </span>
+              </>
+            )}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="voice-close"
+          onClick={() => dispatch({ type: "back" })}
+          aria-label="Cancel and go back"
+        >
           <Close />
         </button>
       </div>
-      <span className={`label-tag voice-tag${live ? " live" : ""}`}>{tag}</span>
+      {phase === "thinking" ? (
+        <span className={`label-tag voice-tag${live ? " live" : ""}`}>
+          {tag}
+        </span>
+      ) : null}
 
       {phase === "thinking" ? (
         <div className="thinking-panel" role="status">
-          <p>{live && status ? `Analyzing (${status})…` : "Choosing your next question…"}</p>
+          <p>
+            {live && status
+              ? `Analyzing (${status})…`
+              : "Choosing your next question…"}
+          </p>
           <span className="dots" aria-hidden="true">
             <i />
             <i />
@@ -263,16 +355,29 @@ export function Capture({ state, dispatch }: Props) {
 
       <div className="voice-dock">
         <span className="state-label" role="status">
-          {phase === "listening" ? (micSource === "pending" && mode !== "sample" ? "Starting" : "Listening") : "Thinking"}
+          {phase === "listening"
+            ? micSource === "pending" && mode !== "sample"
+              ? "Starting"
+              : "Listening"
+            : "Thinking"}
         </span>
         {phase === "listening" && mode !== "sample" ? (
-          <button type="button" className="orb-stop" disabled={!canStop} aria-label={stopLabel} onClick={() => stopRef.current?.()}>
+          <button
+            type="button"
+            className="orb-stop"
+            disabled={!canStop}
+            aria-label={stopLabel}
+            onClick={() => stopRef.current?.()}
+          >
             <VoiceOrb state="listening" level={level} />
           </button>
         ) : (
           <VoiceOrb state={phase} level={phase === "listening" ? level : 0} />
         )}
-        <span className="timer" aria-label={`${Math.floor(elapsed)} of ${clipSeconds} seconds`}>
+        <span
+          className="timer"
+          aria-label={`${Math.floor(elapsed)} of ${clipSeconds} seconds`}
+        >
           {phase === "listening"
             ? `${formatClock(elapsed)} / ${formatClock(clipSeconds)}`
             : mode === "mic"
@@ -281,7 +386,11 @@ export function Capture({ state, dispatch }: Props) {
         </span>
         {phase === "listening" && mode !== "sample" ? (
           <span className="voice-hint" aria-hidden="true">
-            {canStop ? "Tap the orb to stop" : live ? `Keep going (${LIVE_MIN_SECONDS} s minimum)` : " "}
+            {canStop
+              ? "Tap the orb to stop"
+              : live
+                ? `Keep going (${LIVE_MIN_SECONDS} s minimum)`
+                : " "}
           </span>
         ) : null}
       </div>

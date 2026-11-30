@@ -1569,6 +1569,7 @@ a {
 
 .voice-close {
   flex: none;
+  margin-left: auto;
   width: 30px;
   height: 30px;
   margin-top: 2px;

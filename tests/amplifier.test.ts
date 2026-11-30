@@ -100,6 +100,13 @@ describe("adapter", () => {
 describe("route handlers", () => {
   beforeEach(() => resetBudgets());
 
+  it("never treats a production build as local: it needs the presenter key", () => {
+    const local = new Request("http://localhost:3000/x", { headers: { host: "localhost:3000" } });
+    expect(checkPresenterAccess(local, { NODE_ENV: "production" }).ok).toBe(false);
+    const keyed = new Request("http://localhost:3000/x", { headers: { "x-presenter-key": "k" } });
+    expect(checkPresenterAccess(keyed, { NODE_ENV: "production", DEMO_PRESENTER_KEY: "k" }).ok).toBe(true);
+  });
+
   it("requires presenter access: localhost only unless a presenter key is set", () => {
     expect(checkPresenterAccess(new Request("http://localhost:3000/x"), {}).ok).toBe(true);
     expect(checkPresenterAccess(new Request("https://demo.example.com/x"), {}).ok).toBe(false);

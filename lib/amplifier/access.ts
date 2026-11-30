@@ -17,7 +17,9 @@ function safeEqual(a: string, b: string): boolean {
 
 /**
  * Live analysis is limited to the presenter: either a matching DEMO_PRESENTER_KEY header,
- * or, when no key is configured, requests addressed to this machine.
+ * or, when no key is configured, requests addressed to this machine under `next dev`.
+ * A production build (hosted or `next start`) always needs the key, because behind a proxy
+ * the Host and X-Forwarded-For headers can't be trusted to prove a request is local.
  */
 export function checkPresenterAccess(request: Request, env: Env = process.env): AccessResult {
   const key = env.DEMO_PRESENTER_KEY?.trim();
@@ -26,6 +28,9 @@ export function checkPresenterAccess(request: Request, env: Env = process.env): 
     return safeEqual(provided, key)
       ? { ok: true }
       : { ok: false, httpStatus: 403, message: "Presenter key required for live analysis." };
+  }
+  if (env.NODE_ENV === "production") {
+    return { ok: false, httpStatus: 403, message: "Live analysis on a production build needs a presenter key." };
   }
   return isLocalRequest(request)
     ? { ok: true }

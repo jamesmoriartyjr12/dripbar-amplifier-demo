@@ -19,6 +19,10 @@ npm run typecheck
 npm run lint
 ```
 
+## Hosted demo
+
+The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted build sets no secrets, so it runs in demo mode: Amplifier credentials aren't configured there, the live routes answer "not configured", and **Tap to talk** uses the on-device simulated result. To turn live mode on for the hosted app you would add `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_PRESENTER_KEY` as app secrets; without the presenter key, live stays off there.
+
 ## Hidden demo switches
 
 Nothing presenter-facing appears in the customer UI. Use URL parameters instead:
@@ -71,7 +75,7 @@ How it works:
 - The server reads `result.signal.level` and `result.audio_quality.issues`. It returns only an interpreted outcome, never raw scores or narratives. Audio and payloads are not logged.
 - Microphone denial, poor audio, bad credentials, failed or timed-out jobs, and the wait limit all fall back to the standard questions, showing the real status. A **Use the demo sample instead** link switches back to the labeled sample.
 
-Access is limited to the presenter. Without `DEMO_PRESENTER_KEY`, live routes answer only requests addressed to `localhost` from a loopback client. With it set, requests must send the key: open the demo once with `?live=1&key=<value>`, and the key moves to session storage and is removed from the URL. Each server process allows 12 uploads and 200 polls per 15 minutes, and uploads are capped at 3 MB.
+Access is limited to the presenter. Without `DEMO_PRESENTER_KEY`, live routes answer only requests addressed to `localhost` from a loopback client, and only under `npm run dev`; a production build (`npm start` or the hosted app) always needs the key. With it set, requests must send the key: open the demo once with `?live=1&key=<value>`, and the key moves to session storage and is removed from the URL. Each server process allows 12 uploads and 200 polls per 15 minutes, and uploads are capped at 3 MB.
 
 **Without credentials:** `node scripts/mock-amplifier.mjs 4010` runs a local stand-in. Start the app with `AMPLIFIER_ACCOUNT_ID=x AMPLIFIER_API_KEY=mock-good AMPLIFIER_BASE_URL=http://localhost:4010 npm run dev`. The API keys `mock-bad-key`, `mock-noisy`, `mock-failed` and `mock-slow` exercise the failure routes.
 

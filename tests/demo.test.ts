@@ -5,6 +5,7 @@ import { QUESTIONS, SIGNS } from "@/lib/amplifier/signs";
 import { recommend } from "@/lib/demo/recommend";
 import {
   buildTrace,
+  firstNameFromParam,
   initialState,
   intakeSummary,
   questionOrder,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/demo/state";
 import { encodeWav, resample } from "@/lib/audio/wav";
 import { ADD_ONS, PRODUCTS, productPrice } from "@/lib/demo/content";
-import { DEFAULT_LOCATION, LOCATIONS, locationById, nearestLocation } from "@/lib/demo/locations";
+import { DEFAULT_LOCATION, LOCATIONS, formatDistance, locationById, nearestLocation, openStatus } from "@/lib/demo/locations";
 import { currentLocation } from "@/lib/demo/state";
 
 function run(actions: Action[], start: DemoState = initialState()): DemoState {
@@ -299,5 +300,55 @@ describe("wav encoding", () => {
     expect(view.getUint16(22, true)).toBe(1);
     expect(view.getUint32(24, true)).toBe(16_000);
     expect(view.byteLength).toBe(44 + 32_000);
+  });
+});
+
+describe("landing personalization, distance and hours", () => {
+  const at = (iso: string) => new Date(iso);
+  const loc = (id: string) => locationById(id)!;
+
+  it("sanitizes and caps ?name=", () => {
+    expect(firstNameFromParam("james")).toBe("James");
+    expect(firstNameFromParam("  Zoë  Smith ")).toBe("Zoë");
+    expect(firstNameFromParam("O'Brien")).toBe("O'Brien");
+    expect(firstNameFromParam("<script>alert(1)</script>")).toBe("Script");
+    expect(firstNameFromParam("123")).toBeNull();
+    expect(firstNameFromParam("")).toBeNull();
+    expect(firstNameFromParam(null)).toBeNull();
+    expect(firstNameFromParam("A".repeat(80))).toHaveLength(24);
+    expect(reducer(initialState(), { type: "setName", firstName: "James" }).firstName).toBe("James");
+  });
+
+  it("formats distance in miles", () => {
+    expect(formatDistance(4.02)).toBe("2.5 mi away");
+    expect(formatDistance(0.05)).toBe("Under 0.1 mi away");
+    expect(formatDistance(3218.7)).toBe("2,000 mi away");
+  });
+
+  it("keeps distance only for a geolocated pick", () => {
+    const geo = reducer(initialState(), { type: "setLocation", locationId: "naples", distanceKm: 3.2 });
+    expect(geo.distanceKm).toBe(3.2);
+    expect(reducer(geo, { type: "setLocation", locationId: "naples" }).distanceKm).toBeNull();
+    expect(reducer(geo, { type: "reset" }).distanceKm).toBe(3.2);
+  });
+
+  it("computes open status in the location's own time zone", () => {
+    // Monday Nov 30, 2026, 11:00 AM in Los Angeles (19:00 UTC)
+    expect(openStatus(loc("huntington-beach"), at("2026-11-30T19:00:00Z")).label).toBe("Open now · Closes 6:30 PM");
+    // Same instant is 2 PM in New York: Cranford closes at 3 PM on Mondays
+    expect(openStatus(loc("cranford-nj"), at("2026-11-30T19:00:00Z")).label).toBe("Open now · Closes 3 PM");
+    // 8 AM Monday in Los Angeles: before opening
+    expect(openStatus(loc("huntington-beach"), at("2026-11-30T16:00:00Z")).label).toBe("Closed · Opens 9:30 AM today");
+    // Saturday 7 PM in Los Angeles: opens Sunday 10 AM
+    expect(openStatus(loc("huntington-beach"), at("2026-12-06T03:00:00Z")).label).toBe("Closed · Opens 10 AM tomorrow");
+    // Greensboro Saturday evening: closed Sunday, so Monday
+    expect(openStatus(loc("greensboro"), at("2026-12-05T23:00:00Z")).label).toBe("Closed · Opens 10 AM Monday");
+    // Newport Monday evening: closed Tuesday, so Wednesday
+    expect(openStatus(loc("newport-goddard-row"), at("2026-11-30T23:00:00Z")).label).toBe("Closed · Opens 10 AM Wednesday");
+    expect(openStatus(loc("newport-goddard-row"), at("2026-11-30T23:00:00Z")).open).toBe(false);
+  });
+
+  it("starts the check-in from the landing", () => {
+    expect(reducer(initialState(), { type: "startCheckIn" }).step).toBe("safety");
   });
 });

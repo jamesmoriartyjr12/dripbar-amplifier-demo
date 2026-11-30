@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useReducer, useRef, useSyncExternalStore } from "react";
-import { locationById, nearestLocation } from "@/lib/demo/locations";
-import { initialState, reducer, scenarioFromParam } from "@/lib/demo/state";
+import { distanceKm, locationById, nearestLocation } from "@/lib/demo/locations";
+import { firstNameFromParam, initialState, reducer, scenarioFromParam } from "@/lib/demo/state";
 import { DEFAULT_ORB, OrbProvider, orbFromParam, type OrbVariant } from "./orbs";
 import { EmergencyStop, Landing, MedicalStop, Safety } from "./screens/Entry";
 import { Capture, Consent, Intake } from "./screens/Voice";
@@ -15,6 +15,7 @@ const KEY_STORAGE = "dripbar-demo-presenter-key";
  * Demo switches live in the URL so nothing presenter-facing shows up for customers:
  * ?scenario=fatigue|dehydration|stress|anxiety|mood-disruption|unsuitable|timeout|typed
  * ?live=1 offers real recording when the server has Amplifier credentials and presenter access.
+ * ?name=<first name> personalizes the greeting (sanitized; "Hi there" without it).
  * ?loc=<location id> pins the clinic (otherwise browser geolocation picks the nearest, else the default).
  * ?orb=1..4 picks the orb design.
  */
@@ -32,16 +33,22 @@ export function DemoApp() {
     const scenario = scenarioFromParam(url.searchParams.get("scenario"));
     if (scenario) dispatch({ type: "setScenario", scenario });
 
+    const firstName = firstNameFromParam(url.searchParams.get("name"));
+    if (firstName) dispatch({ type: "setName", firstName });
+
     const pinned = locationById(url.searchParams.get("loc"));
     if (pinned) {
       dispatch({ type: "setLocation", locationId: pinned.id });
     } else if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
-        (position) =>
+        ({ coords }) => {
+          const nearest = nearestLocation(coords.latitude, coords.longitude);
           dispatch({
             type: "setLocation",
-            locationId: nearestLocation(position.coords.latitude, position.coords.longitude).id,
-          }),
+            locationId: nearest.id,
+            distanceKm: distanceKm(coords.latitude, coords.longitude, nearest.lat, nearest.lng),
+          });
+        },
         () => undefined,
         { maximumAge: 60 * 60 * 1000, timeout: 10000 },
       );

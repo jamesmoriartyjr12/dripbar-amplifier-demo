@@ -1,26 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState, type Dispatch } from "react";
-import { ADD_ONS, PRODUCTS, SLOTS, productPrice } from "@/lib/demo/content";
+import { useState, useSyncExternalStore, type Dispatch } from "react";
+import { ADD_ONS, productPrice } from "@/lib/demo/content";
+import { formatDistance, openStatus } from "@/lib/demo/locations";
 import { currentLocation, type Action, type DemoState, type SafetyAnswers } from "@/lib/demo/state";
 import { VoiceOrb } from "../VoiceOrb";
 import Image from "next/image";
-import { CheckSmall, Grid, Heading, Plus, ScreenHead, Stethoscope, YesNo } from "../ui";
+import { CheckSmall, Heading, Mic, Plus, ScreenHead, Stethoscope, YesNo } from "../ui";
 
 interface Props {
   state: DemoState;
   dispatch: Dispatch<Action>;
 }
 
-export function Landing({ state, dispatch }: Props) {
-  const [showTimes, setShowTimes] = useState(false);
-  const [failedMap, setFailedMap] = useState<string | null>(null);
-  const timesRef = useRef<HTMLHeadingElement>(null);
-  const location = currentLocation(state);
+const minuteClock = (onChange: () => void) => {
+  const id = window.setInterval(onChange, 30_000);
+  return () => window.clearInterval(id);
+};
 
-  useEffect(() => {
-    if (showTimes) timesRef.current?.focus();
-  }, [showTimes]);
+/** The current minute on the client; null while prerendering so hours are never baked into the build. */
+function useMinute(): number | null {
+  return useSyncExternalStore(
+    minuteClock,
+    () => Math.floor(Date.now() / 60_000),
+    () => null,
+  );
+}
+
+export function Landing({ state, dispatch }: Props) {
+  const [failedMap, setFailedMap] = useState<string | null>(null);
+  const location = currentLocation(state);
+  const minute = useMinute();
+  const status = minute === null ? null : openStatus(location, new Date(minute * 60_000));
 
   return (
     <section className="screen landing" aria-labelledby="landing-title">
@@ -51,77 +62,62 @@ export function Landing({ state, dispatch }: Props) {
           </a>
         </span>
         <span className="notify-body">
-          <strong>{PRODUCTS.hydration.name}</strong>
-          <span className="notify-loc">{location.name}</span>
+          <strong>{location.name}</strong>
           <span className="notify-address">{location.address}</span>
+          <span className="notify-meta">
+            {state.distanceKm !== null && <span className="notify-distance">{formatDistance(state.distanceKm)}</span>}
+            {status && (
+              <span className={`notify-hours${status.open ? " open" : ""}`}>{status.label}</span>
+            )}
+          </span>
         </span>
-        <span className="price">{productPrice(PRODUCTS.hydration, location)}</span>
       </div>
 
       <div className="landing-space" />
 
       <Heading id="landing-title" className="display">
-        How are you feeling?
+        Hi {state.firstName ?? "there"}, how&apos;s it going today?
       </Heading>
-      <p className="lede landing-sub">We can tell how dehydrated you are from your voice.</p>
+      <p className="lede landing-sub">We can detect hydration signals just from your voice.</p>
 
-      {showTimes ? (
-        <div>
-          <h2 ref={timesRef} tabIndex={-1} className="section-title">
-            Today&apos;s times
-          </h2>
-          <div className="slots" role="group" aria-label="Today's visit times">
-            {SLOTS.map((slot) => (
+      <ul className="addons" aria-label="Quick shot add-ons">
+        {ADD_ONS.map((addOn) => {
+          const added = state.addOns.includes(addOn.id);
+          const price = productPrice(addOn, location);
+          return (
+            <li key={addOn.id}>
               <button
-                key={slot.id}
                 type="button"
-                className={`slot${"sample" in slot ? " sample" : ""}`}
-                onClick={() => dispatch({ type: "chooseSlot", slot: slot.id })}
+                className="addon"
+                aria-pressed={added}
+                aria-label={`${added ? "Remove" : "Add"} ${addOn.name}, ${price}`}
+                onClick={() => dispatch({ type: "toggleAddOn", addOn: addOn.id })}
               >
-                <strong>{slot.label}</strong>
-                <span>{"sample" in slot ? "Sample appointment" : "Sample time"}</span>
+                <Image src={addOn.image} alt={addOn.alt} width={360} height={360} sizes="88px" />
+                <span className="addon-name">{addOn.name}</span>
+                <span className="addon-price">{price}</span>
+                <span className="addon-plus" aria-hidden="true">
+                  {added ? <CheckSmall /> : <Plus />}
+                </span>
               </button>
-            ))}
-          </div>
-          <p className="small">Pick a time now. You don&apos;t need to choose a drip yet.</p>
-        </div>
-      ) : (
-        <>
-          <ul className="addons" aria-label="Quick shot add-ons">
-            {ADD_ONS.map((addOn) => {
-              const added = state.addOns.includes(addOn.id);
-              const price = productPrice(addOn, location);
-              return (
-                <li key={addOn.id}>
-                  <button
-                    type="button"
-                    className="addon"
-                    aria-pressed={added}
-                    aria-label={`${added ? "Remove" : "Add"} ${addOn.name}, ${price}`}
-                    onClick={() => dispatch({ type: "toggleAddOn", addOn: addOn.id })}
-                  >
-                    <Image src={addOn.image} alt={addOn.alt} width={360} height={360} sizes="88px" />
-                    <span className="addon-name">{addOn.name}</span>
-                    <span className="addon-price">{price}</span>
-                    <span className="addon-plus" aria-hidden="true">
-                      {added ? <CheckSmall /> : <Plus />}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="actions" style={{ paddingTop: 8 }}>
-            <button type="button" className="composer" onClick={() => setShowTimes(true)}>
-              <VoiceOrb state="idle" small />
-              <span className="composer-text">Check today&apos;s times</span>
-              <span className="composer-end" aria-hidden="true">
-                <Grid />
-              </span>
-            </button>
-          </div>
-        </>
-      )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="actions" style={{ paddingTop: 8 }}>
+        <button
+          type="button"
+          className="composer composer-voice"
+          aria-label="I'm feeling… Start your voice check-in"
+          onClick={() => dispatch({ type: "startCheckIn" })}
+        >
+          <VoiceOrb state="idle" small />
+          <span className="composer-text composer-placeholder">I&apos;m feeling…</span>
+          <span className="composer-end composer-mic" aria-hidden="true">
+            <Mic />
+          </span>
+        </button>
+      </div>
     </section>
   );
 }

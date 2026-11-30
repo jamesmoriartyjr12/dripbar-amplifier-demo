@@ -15,8 +15,46 @@ export interface DripLocation {
   url: string;
   /** Small OpenStreetMap thumbnail built by scripts/build-location-maps.mjs. */
   map: string;
+  timeZone: string;
+  /** Opening hours by weekday (0 = Sunday), as 24-hour "HH:MM" local times; null when closed. */
+  hours: WeekHours;
   prices: Record<PricedItem, number>;
 }
+
+type DayHours = readonly [opens: string, closes: string] | null;
+export type WeekHours = readonly [DayHours, DayHours, DayHours, DayHours, DayHours, DayHours, DayHours];
+
+/** From each location page's schema.org openingHoursSpecification (Nov 30, 2026); missing days are closed. */
+const SCHEDULES: Record<string, { timeZone: string; hours: WeekHours }> = {
+  "huntington-beach": {
+    timeZone: "America/Los_Angeles",
+    hours: [["10:00", "17:00"], ["09:30", "18:30"], ["09:30", "18:30"], ["09:30", "18:30"], ["09:30", "18:30"], ["09:30", "18:30"], ["10:00", "17:00"]],
+  },
+  "south-reno": {
+    timeZone: "America/Los_Angeles",
+    hours: [["10:00", "14:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "14:00"]],
+  },
+  naples: {
+    timeZone: "America/New_York",
+    hours: [["10:00", "16:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["09:00", "17:00"]],
+  },
+  "ft-lauderdale-south-harbor-plaza": {
+    timeZone: "America/New_York",
+    hours: [["10:00", "15:00"], ["10:00", "18:00"], ["10:00", "15:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "17:00"]],
+  },
+  greensboro: {
+    timeZone: "America/New_York",
+    hours: [null, ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "18:00"], ["10:00", "16:00"]],
+  },
+  "cranford-nj": {
+    timeZone: "America/New_York",
+    hours: [["10:00", "15:00"], ["10:00", "15:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "19:00"], ["10:00", "15:00"]],
+  },
+  "newport-goddard-row": {
+    timeZone: "America/New_York",
+    hours: [["10:00", "15:00"], ["10:00", "17:00"], null, ["10:00", "17:00"], ["10:00", "17:00"], ["10:00", "17:00"], ["10:00", "15:00"]],
+  },
+};
 
 function location(
   id: string,
@@ -35,6 +73,7 @@ function location(
     lng,
     url: `https://thedripbar.com/locations/${id}/`,
     map: `/maps/${id}.webp`,
+    ...SCHEDULES[id],
     prices,
   };
 }
@@ -136,4 +175,65 @@ export function nearestLocation(lat: number, lng: number): DripLocation {
     }
   }
   return best;
+}
+
+const KM_PER_MILE = 1.609344;
+
+export function formatDistance(km: number): string {
+  const miles = km / KM_PER_MILE;
+  if (miles < 0.1) return "Under 0.1 mi away";
+  if (miles < 10) return `${miles.toFixed(1)} mi away`;
+  return `${Math.round(miles).toLocaleString("en-US")} mi away`;
+}
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function minutes(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function clock(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** Weekday (0 = Sunday) and minutes past midnight at `now` in the given time zone. */
+function localTime(now: Date, timeZone: string): { day: number; minute: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+  return { day, minute: Number(get("hour")) * 60 + Number(get("minute")) };
+}
+
+export interface OpenStatus {
+  open: boolean;
+  label: string;
+}
+
+/** "Open now · Closes 7 PM" or "Closed · Opens 9 AM tomorrow", in the location's own time zone. */
+export function openStatus(loc: Pick<DripLocation, "hours" | "timeZone">, now: Date): OpenStatus {
+  const { day, minute } = localTime(now, loc.timeZone);
+  const today = loc.hours[day];
+  if (today && minute >= minutes(today[0]) && minute < minutes(today[1])) {
+    return { open: true, label: `Open now · Closes ${clock(today[1])}` };
+  }
+  if (today && minute < minutes(today[0])) {
+    return { open: false, label: `Closed · Opens ${clock(today[0])} today` };
+  }
+  for (let ahead = 1; ahead <= 7; ahead++) {
+    const next = loc.hours[(day + ahead) % 7];
+    if (next) {
+      const when = ahead === 1 ? "tomorrow" : WEEKDAYS[(day + ahead) % 7];
+      return { open: false, label: `Closed · Opens ${clock(next[0])} ${when}` };
+    }
+  }
+  return { open: false, label: "Closed" };
 }

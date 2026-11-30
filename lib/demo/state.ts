@@ -49,6 +49,10 @@ export interface DemoState {
   presenterKey: string;
   /** Nearest DRIPBaR (geolocation, ?loc=, or the default). Kept across restarts. */
   locationId: string;
+  /** Distance to that location from the visitor's geolocation; null when pinned or unknown. */
+  distanceKm: number | null;
+  /** From ?name= (as an ad link would pass it), already sanitized; null for "Hi there". */
+  firstName: string | null;
   step: Step;
   slot: string | null;
   safety: SafetyAnswers;
@@ -102,7 +106,7 @@ const EMPTY_SAFETY: SafetyAnswers = {
   emergencySymptoms: null,
 };
 
-function journey(): Omit<DemoState, "scenario" | "liveEnabled" | "presenterKey" | "locationId"> {
+function journey(): Omit<DemoState, "scenario" | "liveEnabled" | "presenterKey" | "locationId" | "distanceKm" | "firstName"> {
   return {
     step: "landing",
     slot: null,
@@ -123,7 +127,25 @@ export function initialState(): DemoState {
     liveEnabled: false,
     presenterKey: "",
     locationId: DEFAULT_LOCATION.id,
+    distanceKm: null,
+    firstName: null,
   };
+}
+
+const NAME_MAX = 24;
+
+/** A display-safe first name from a URL param: letters, marks, apostrophes and hyphens, first word only. */
+export function firstNameFromParam(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const word = raw
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}'’\- ]+/gu, " ")
+    .trim()
+    .split(/\s+/)[0]
+    ?.replace(/^['’-]+|['’-]+$/g, "");
+  if (!word) return null;
+  const capped = Array.from(word).slice(0, NAME_MAX).join("");
+  return capped.charAt(0).toLocaleUpperCase("en-US") + capped.slice(1);
 }
 
 export function currentLocation(state: DemoState): DripLocation {
@@ -152,7 +174,9 @@ export type Action =
   | { type: "setScenario"; scenario: Scenario }
   | { type: "setLiveEnabled"; enabled: boolean }
   | { type: "setPresenterKey"; key: string }
-  | { type: "setLocation"; locationId: string }
+  | { type: "setLocation"; locationId: string; distanceKm?: number | null }
+  | { type: "setName"; firstName: string | null }
+  | { type: "startCheckIn" }
   | { type: "toggleAddOn"; addOn: AddOnId }
   | { type: "chooseSlot"; slot: string }
   | { type: "setSafety"; field: keyof SafetyAnswers; value: boolean }
@@ -220,7 +244,12 @@ export function reducer(state: DemoState, action: Action): DemoState {
       return { ...state, presenterKey: action.key };
     case "setLocation": {
       const location = locationById(action.locationId);
-      return location ? { ...state, locationId: location.id } : state;
+      return location ? { ...state, locationId: location.id, distanceKm: action.distanceKm ?? null } : state;
+    }
+    case "setName":
+      return { ...state, firstName: action.firstName };
+    case "startCheckIn": {
+      return state.step === "landing" ? { ...state, step: "safety" } : state;
     }
     case "toggleAddOn": {
       const has = state.addOns.includes(action.addOn);

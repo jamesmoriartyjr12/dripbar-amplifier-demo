@@ -389,6 +389,28 @@ a {
   outline-offset: 1px;
 }
 
+.notify-body .notify-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.notify-body .notify-meta:empty {
+  display: none;
+}
+
+.notify-body .notify-meta span {
+  font-size: inherit;
+}
+
+.notify-body .notify-hours.open {
+  color: #1d6b4f;
+  font-weight: 500;
+}
+
 .notify-body .notify-address {
   font-size: 0.74rem;
   color: var(--muted);
@@ -624,6 +646,20 @@ a {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+.composer-placeholder {
+  background: none;
+  color: var(--muted);
+}
+
+.composer-end.composer-mic {
+  background: var(--ink);
+}
+
+.composer-mic svg {
+  width: 20px;
+  height: 20px;
 }
 
 .composer-end {
@@ -1513,6 +1549,7 @@ a {
 
 .addons li {
   flex: 0 0 auto;
+  display: flex;
   scroll-snap-align: start;
 }
 
@@ -1542,9 +1579,16 @@ a {
   align-self: center;
 }
 
+/* Every name reserves two lines so all tiles share one height and the prices line up. */
 .addon-name {
   font-size: 0.84rem;
   line-height: 1.25;
+  min-height: 2.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .addon-price {

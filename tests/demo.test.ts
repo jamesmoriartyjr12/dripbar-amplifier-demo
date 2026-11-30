@@ -25,8 +25,10 @@ function run(actions: Action[], start: DemoState = initialState()): DemoState {
   return actions.reduce(reducer, start);
 }
 
-const SAFE: Action[] = [
-  { type: "chooseSlot", slot: "11:40" },
+/** Landing, then typing instead of talking: the shortest way to the safety check. */
+const TO_SAFETY: Action[] = [{ type: "chooseSlot", slot: "11:40" }, { type: "typeInstead" }];
+
+const SAFE_ANSWERS: Action[] = [
   { type: "setSafety", field: "keepsLiquidsDown", value: true },
   { type: "setSafety", field: "repeatedVomiting", value: false },
   { type: "setSafety", field: "headInjury", value: false },
@@ -35,18 +37,25 @@ const SAFE: Action[] = [
 ];
 
 function sampleRun(scenario: Scenario, extra: Action[] = []) {
-  return run([{ type: "setScenario", scenario }, ...SAFE, { type: "startSample" }, { type: "voiceResult", record: sampleVoiceRecord(scenario) }, ...extra]);
+  return run([
+    { type: "setScenario", scenario },
+    { type: "chooseSlot", slot: "11:40" },
+    { type: "startSample" },
+    { type: "voiceResult", record: sampleVoiceRecord(scenario) },
+    ...SAFE_ANSWERS,
+    ...extra,
+  ]);
 }
 
 describe("safety routes", () => {
   it("ends the branch with 911 guidance for emergency symptoms", () => {
-    const state = run([...SAFE.slice(0, 4), { type: "setSafety", field: "emergencySymptoms", value: true }, { type: "submitSafety" }]);
+    const state = run([...TO_SAFETY, ...SAFE_ANSWERS.slice(0, 3), { type: "setSafety", field: "emergencySymptoms", value: true }, { type: "submitSafety" }]);
     expect(state.step).toBe("emergency");
   });
 
   it("emergency outranks every other answer", () => {
     const state = run([
-      { type: "chooseSlot", slot: "11:40" },
+      ...TO_SAFETY,
       { type: "setSafety", field: "keepsLiquidsDown", value: false },
       { type: "setSafety", field: "repeatedVomiting", value: true },
       { type: "setSafety", field: "headInjury", value: true },
@@ -58,13 +67,23 @@ describe("safety routes", () => {
 
   it("routes inability to keep liquids down, repeated vomiting, or head injury to medical evaluation", () => {
     for (const [field, value] of [["keepsLiquidsDown", false], ["repeatedVomiting", true], ["headInjury", true]] as const) {
-      const state = run([...SAFE.slice(0, 5), { type: "setSafety", field, value }, { type: "submitSafety" }]);
+      const state = run([...TO_SAFETY, ...SAFE_ANSWERS.slice(0, 4), { type: "setSafety", field, value }, { type: "submitSafety" }]);
       expect(state.step).toBe("medical");
     }
   });
 
   it("waits until every safety question is answered", () => {
-    expect(run([{ type: "chooseSlot", slot: "11:40" }, { type: "submitSafety" }]).step).toBe("safety");
+    expect(run([...TO_SAFETY, { type: "submitSafety" }]).step).toBe("safety");
+  });
+
+  it("comes after the voice step, before any questions", () => {
+    const afterVoice = run([{ type: "startCheckIn" }, { type: "startSample" }, { type: "voiceResult", record: sampleVoiceRecord("voice-fatigue") }]);
+    expect(afterVoice.step).toBe("safety");
+    expect(afterVoice.voice).not.toBeNull();
+    expect(reducer(afterVoice, { type: "back" }).step).toBe("intake");
+    expect(run(SAFE_ANSWERS, afterVoice).step).toBe("questions");
+    expect(reducer(run(SAFE_ANSWERS, afterVoice), { type: "back" }).step).toBe("safety");
+    expect(run([{ type: "startCheckIn" }, ...SAFE_ANSWERS]).step).toBe("intake");
   });
 });
 
@@ -163,7 +182,7 @@ describe("other signs", () => {
 
 describe("standard path", () => {
   it("typed, unsuitable and timeout share the standard chooser", () => {
-    const typed = run([...SAFE, { type: "typeInstead" }]);
+    const typed = run([...TO_SAFETY, ...SAFE_ANSWERS]);
     const unsuitable = sampleRun("voice-unsuitable");
     const timeout = sampleRun("voice-timeout");
     for (const state of [typed, unsuitable, timeout]) {
@@ -174,23 +193,30 @@ describe("standard path", () => {
   });
 
   it("a failed live analysis keeps its status and uses the standard chooser", () => {
-    const state = run([...SAFE, { type: "voiceResult", record: { source: "live", kind: "failed", status: "HTTP 401 UNAUTHORIZED", message: "bad" } }]);
+    const state = run([
+      { type: "chooseSlot", slot: "11:40" },
+      { type: "voiceResult", record: { source: "live", kind: "failed", status: "HTTP 401 UNAUTHORIZED", message: "bad" } },
+      ...SAFE_ANSWERS,
+    ]);
     expect(questionOrder(state)).toEqual(["thirst", "nausea"]);
     expect(buildTrace(state)[0].label).toBe("Live analysis failed: HTTP 401 UNAUTHORIZED");
     expect(reducer(state, { type: "useSampleInstead" })).toMatchObject({ step: "intake", liveEnabled: false, voice: null });
   });
 
   it("typed scenario skips the voice screen entirely", () => {
-    expect(run([{ type: "setScenario", scenario: "typed" }, ...SAFE]).step).toBe("questions");
+    const typed = run([{ type: "setScenario", scenario: "typed" }, { type: "startCheckIn" }]);
+    expect(typed.step).toBe("safety");
+    expect(reducer(typed, { type: "back" }).step).toBe("landing");
+    expect(run(SAFE_ANSWERS, typed).step).toBe("questions");
   });
 
   it("tap to talk always asks for consent before the microphone opens", () => {
-    const demo = run([...SAFE, { type: "startTalk" }]);
+    const demo = run([{ type: "chooseSlot", slot: "11:40" }, { type: "startTalk" }]);
     expect(demo.step).toBe("consent");
     expect(reducer(demo, { type: "consentGiven" })).toMatchObject({ step: "capture", captureMode: "mic" });
-    const enabled = run([{ type: "setLiveEnabled", enabled: true }, ...SAFE, { type: "startTalk" }]);
+    const enabled = run([{ type: "setLiveEnabled", enabled: true }, { type: "chooseSlot", slot: "11:40" }, { type: "startTalk" }]);
     expect(reducer(enabled, { type: "consentGiven" })).toMatchObject({ step: "capture", captureMode: "live" });
-    expect(run([...SAFE, { type: "consentGiven" }]).step).toBe("intake");
+    expect(run([{ type: "chooseSlot", slot: "11:40" }, { type: "consentGiven" }]).step).toBe("intake");
     expect(run([{ type: "startTalk" }]).step).toBe("landing");
   });
 });
@@ -232,7 +258,7 @@ describe("booking and reset", () => {
   });
 
   it("reset returns to the landing page and keeps the scenario", () => {
-    const state = run([{ type: "setScenario", scenario: "voice-stress" }, ...SAFE]);
+    const state = run([{ type: "setScenario", scenario: "voice-stress" }, ...TO_SAFETY, ...SAFE_ANSWERS]);
     expect(reducer(state, { type: "reset" })).toMatchObject({ step: "landing", scenario: "voice-stress", slot: null });
   });
 
@@ -350,6 +376,6 @@ describe("landing personalization, distance and hours", () => {
   });
 
   it("starts the check-in from the landing", () => {
-    expect(reducer(initialState(), { type: "startCheckIn" }).step).toBe("safety");
+    expect(reducer(initialState(), { type: "startCheckIn" }).step).toBe("intake");
   });
 });

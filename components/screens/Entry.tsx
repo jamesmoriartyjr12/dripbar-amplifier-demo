@@ -164,10 +164,10 @@ export function Safety({ state, dispatch }: Props) {
   const complete = Object.values(state.safety).every((value) => value !== null);
   return (
     <section className="screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 1 of 4" />
+      <ScreenHead onBack={() => dispatch({ type: "back" })} step={state.scenario === "typed" ? "Step 1 of 4" : "Step 2 of 4"} />
       <p className="eyebrow">Safety first</p>
       <Heading>A quick safety check</Heading>
-      <p className="lede">Four questions before we go any further.</p>
+      <p className="lede">Four quick questions before we suggest anything.</p>
       <div className="stack">
         {SAFETY_QUESTIONS.map((question) => (
           <YesNo
@@ -187,7 +187,7 @@ export function Safety({ state, dispatch }: Props) {
           disabled={!complete}
           onClick={() => dispatch({ type: "submitSafety" })}
         >
-          {state.scenario === "typed" ? "Continue" : "Continue to voice check-in"}
+          Continue
         </button>
         <p className="small" style={{ margin: 0, textAlign: "center" }}>
           In this demo, your answers stay on this device.

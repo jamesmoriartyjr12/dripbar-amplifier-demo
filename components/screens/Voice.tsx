@@ -22,7 +22,7 @@ interface Props {
 export function Intake({ state, dispatch }: Props) {
   return (
     <section className="screen intake-screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 2 of 4" />
+      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 1 of 4" />
       <p className="eyebrow">How you&apos;re feeling</p>
       <Heading>Tell us how you&apos;re feeling this morning</Heading>
       <p className="lede">Talk for about 22 seconds, like you&apos;d tell a friend. It helps us pick your next question.</p>
@@ -55,7 +55,7 @@ export function Intake({ state, dispatch }: Props) {
 export function Consent({ state, dispatch }: Props) {
   return (
     <section className="screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 2 of 4" />
+      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 1 of 4" />
       <p className="eyebrow">Before we record</p>
       <Heading>Is it okay to use your microphone?</Heading>
       <div className="card stack" style={{ gap: 10 }}>

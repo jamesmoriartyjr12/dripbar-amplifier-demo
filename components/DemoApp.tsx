@@ -18,6 +18,7 @@ import {
   orbFromParam,
   type OrbVariant,
 } from "./orbs";
+import { Cart } from "./Cart";
 import { EmergencyStop, Landing, MedicalStop, Safety } from "./screens/Entry";
 import { Capture, Consent } from "./screens/Voice";
 import { Booked, Booking, Questions, Recommended } from "./screens/Results";
@@ -145,6 +146,7 @@ export function DemoApp() {
   return (
     <div className="stage" data-step={state.step}>
       <div className="device">
+        <Cart state={state} dispatch={dispatch} />
         <OrbProvider variant={orb}>
           <main key={state.step} className="main">
             {screen}

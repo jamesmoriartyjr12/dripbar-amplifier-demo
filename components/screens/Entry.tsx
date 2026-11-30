@@ -66,6 +66,7 @@ export function Landing({ state, dispatch }: Props) {
 
   return (
     <section className="screen landing" aria-labelledby="landing-title">
+      <ScreenHead />
       <div className="notify">
         <span className="notify-thumb map-thumb">
           {failedMap !== location.id && (

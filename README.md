@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. On a laptop the demo renders inside a phone frame; on a phone it fills the screen. To try it on a phone, use `npm run dev -- -H 0.0.0.0` and open `http://<laptop-ip>:3000` on the same network.
+Open http://localhost:3000. On a laptop it renders as a normal web page, with the app in a centered column; on a phone it fills the screen. To try it on a phone, use `npm run dev -- -H 0.0.0.0` and open `http://<laptop-ip>:3000` on the same network.
 
 ```bash
 npm test          # unit tests: adapter (mocked responses), journey logic, WAV encoding
@@ -79,7 +79,7 @@ Reference: [Quickstart](https://docs.amplifierhealth.com/guides/quickstart/) · 
 
 ## 75-second demo script
 
-Open `http://localhost:3000` (fatigue sample). Hold the phone, or present the laptop's phone frame.
+Open `http://localhost:3000` (fatigue sample). Hold the phone, or present it from the laptop browser.
 
 1. **The ad (0:00).** "Sunday morning, someone taps our Facebook ad: *Feeling rough this morning?* They see a real local price, 100% Hydration at $109, subject to clinician assessment." Tap **Check today's times** and pick **11:40 a.m.**, the labeled sample appointment. "They choose a time, not a drip."
 2. **Safety first (0:12).** "Before any recording or selling, four safety questions." Answer Yes, No, No, No and tap **Continue to voice check-in**. *(Optional aside: answering Yes to the last question ends the demo at "In a real emergency, call 911.")*

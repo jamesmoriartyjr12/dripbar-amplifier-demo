@@ -35,7 +35,7 @@ Nothing presenter-facing appears in the customer UI. Use URL parameters instead:
 | `/?scenario=timeout` | Sample that times out, falls back to the standard questions |
 | `/?scenario=typed` | Typed intake only (no voice step) |
 | `/?live=1` | Offers real recording when live analysis is configured (below) |
-| `/?name=James` | Personalizes the greeting ("Hi James, how's it going today?"), as an ad link would pass it. First word only, letters, apostrophes and hyphens, capped at 24 characters; without it the greeting is "Hi there" |
+| `/?name=James` | Personalizes the greeting ("Hey, James!", followed by "How's it going today?"), as an ad link would pass it. First word only, letters, apostrophes and hyphens, capped at 24 characters; without it the greeting is "Hey there!" |
 | `/?loc=naples` | Pins the clinic (ids in `lib/demo/locations.ts`; aliases such as `reno`, `newport`). Without it, browser geolocation picks the nearest location, falling back to Huntington Beach if location is denied |
 | `/?orb=1a` … `1d`, `2`, `3`, `4` | Picks the orb design. Aurora (`1a`, Pearl) is the default; `1b` Sunrise, `1c` Deep glass, `1d` Halo are its variations, and `1` means `1a`. `/orbs` previews every option side by side (`/orbs?set=aurora` for just the Aurora options). Orbs live in `components/orbs/` |
 

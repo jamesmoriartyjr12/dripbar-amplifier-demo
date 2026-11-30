@@ -417,6 +417,16 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* Like the shot's "Hey, Mathew!": a short greeting, then the conversation in lighter lines. */
+.display.landing-greeting {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.landing-sub span {
+  display: block;
+}
+
 .landing-sub {
   margin: 0 0 4px;
 }

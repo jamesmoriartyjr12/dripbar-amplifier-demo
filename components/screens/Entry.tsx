@@ -75,10 +75,13 @@ export function Landing({ state, dispatch }: Props) {
 
       <div className="landing-space" />
 
-      <Heading id="landing-title" className="display">
-        Hi {state.firstName ?? "there"}, how&apos;s it going today?
+      <Heading id="landing-title" className="display landing-greeting">
+        {state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
       </Heading>
-      <p className="lede landing-sub">We can detect hydration signals just from your voice.</p>
+      <p className="lede landing-sub">
+        <span>How&apos;s it going today?</span>
+        <span>We can detect hydration signals just from your voice.</span>
+      </p>
 
       <ul className="addons" aria-label="Quick shot add-ons">
         {ADD_ONS.map((addOn) => {

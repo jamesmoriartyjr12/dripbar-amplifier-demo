@@ -219,11 +219,18 @@ export interface OpenStatus {
 }
 
 /** "Open now · Closes 7 PM" or "Closed · Opens 9 AM tomorrow", in the location's own time zone. */
+/** Whole hours are rounded down, so the countdown never promises more time than is left. */
+function timeLeft(mins: number): string {
+  if (mins < 60) return `${mins} min`;
+  const hours = Math.floor(mins / 60);
+  return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+}
+
 export function openStatus(loc: Pick<DripLocation, "hours" | "timeZone">, now: Date): OpenStatus {
   const { day, minute } = localTime(now, loc.timeZone);
   const today = loc.hours[day];
   if (today && minute >= minutes(today[0]) && minute < minutes(today[1])) {
-    return { open: true, label: `Open now · Closes ${clock(today[1])}` };
+    return { open: true, label: `Open now · Closes in ${timeLeft(minutes(today[1]) - minute)}` };
   }
   if (today && minute < minutes(today[0])) {
     return { open: false, label: `Closed · Opens ${clock(today[0])} today` };

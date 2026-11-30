@@ -334,9 +334,10 @@ describe("landing personalization, distance and hours", () => {
 
   it("computes open status in the location's own time zone", () => {
     // Monday Nov 30, 2026, 11:00 AM in Los Angeles (19:00 UTC)
-    expect(openStatus(loc("huntington-beach"), at("2026-11-30T19:00:00Z")).label).toBe("Open now · Closes 6:30 PM");
+    expect(openStatus(loc("huntington-beach"), at("2026-11-30T19:00:00Z")).label).toBe("Open now · Closes in 7 hours");
     // Same instant is 2 PM in New York: Cranford closes at 3 PM on Mondays
-    expect(openStatus(loc("cranford-nj"), at("2026-11-30T19:00:00Z")).label).toBe("Open now · Closes 3 PM");
+    expect(openStatus(loc("cranford-nj"), at("2026-11-30T19:00:00Z")).label).toBe("Open now · Closes in 1 hour");
+    expect(openStatus(loc("huntington-beach"), at("2026-12-01T02:00:00Z")).label).toBe("Open now · Closes in 30 min");
     // 8 AM Monday in Los Angeles: before opening
     expect(openStatus(loc("huntington-beach"), at("2026-11-30T16:00:00Z")).label).toBe("Closed · Opens 9:30 AM today");
     // Saturday 7 PM in Los Angeles: opens Sunday 10 AM

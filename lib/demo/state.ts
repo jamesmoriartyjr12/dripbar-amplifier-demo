@@ -67,6 +67,8 @@ export interface DemoState {
   interest: ProductId | null;
   /** Quick-shot add-ons picked on the landing screen; approved by the clinician at the visit. */
   addOns: AddOnId[];
+  /** Whether the visit cart sheet is open. */
+  cartOpen: boolean;
 }
 
 interface ScenarioInfo {
@@ -116,6 +118,7 @@ function journey(): Omit<DemoState, "scenario" | "liveEnabled" | "presenterKey" 
     answers: { questions: {}, symptoms: [], note: "" },
     interest: null,
     addOns: [],
+    cartOpen: false,
   };
 }
 
@@ -178,6 +181,7 @@ export type Action =
   | { type: "startCheckIn" }
   | { type: "bookFromLanding" }
   | { type: "toggleAddOn"; addOn: AddOnId }
+  | { type: "setCartOpen"; open: boolean }
   | { type: "chooseSlot"; slot: string }
   | { type: "setSafety"; field: keyof SafetyAnswers; value: boolean }
   | { type: "submitSafety" }
@@ -263,6 +267,8 @@ export function reducer(state: DemoState, action: Action): DemoState {
     case "bookFromLanding":
       // Booking skips the voice step, never the safety check: typed questions follow it, then recommendations.
       return state.step === "landing" ? { ...state, typedInstead: true, voice: null, step: "safety" } : state;
+    case "setCartOpen":
+      return { ...state, cartOpen: action.open };
     case "toggleAddOn": {
       const has = state.addOns.includes(action.addOn);
       return { ...state, addOns: has ? state.addOns.filter((id) => id !== action.addOn) : [...state.addOns, action.addOn] };

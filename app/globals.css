@@ -2090,17 +2090,21 @@ a {
   }
 }
 
-.cart-btn {
+.cart-dock .cart-btn {
   position: absolute;
   top: 20px;
   right: 20px;
+}
+
+.cart-btn {
+  position: relative;
   transition:
     opacity 200ms ease-out,
     transform 360ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
 /* Empty: out of sight, the tab order and the accessibility tree; it pops in with the first add-on. */
-.cart-dock[data-empty] .cart-btn {
+.cart-slot[data-empty] .cart-btn {
   opacity: 0;
   transform: scale(0.5);
   visibility: hidden;
@@ -2108,6 +2112,74 @@ a {
     opacity 160ms ease-in,
     transform 160ms ease-in,
     visibility 0s linear 160ms;
+}
+
+/* Landing: one white bar with the location card and, once something is added, the cart. */
+.landing-head {
+  display: flex;
+  align-items: center;
+  margin: -20px -20px 0;
+  padding: 14px 16px 14px 16px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(26, 29, 43, 0.06);
+}
+
+@media (min-width: 720px) {
+  .landing-head {
+    margin: 0;
+    border-radius: 20px;
+    box-shadow: var(--shadow-soft);
+  }
+}
+
+.landing-head .notify {
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.landing-head .cart-slot {
+  flex: none;
+  display: flex;
+  width: 44px;
+  margin-left: 10px;
+  transition:
+    width 260ms ease,
+    margin 260ms ease;
+}
+
+.landing-head .cart-slot[data-empty] {
+  width: 0;
+  margin-left: 0;
+  transition-delay: 120ms;
+}
+
+.landing-head .cart-btn {
+  background: #f3f3f7;
+  box-shadow: none;
+}
+
+.landing-head .map-thumb {
+  width: 48px;
+  height: 48px;
+}
+
+.landing-head .notify-book {
+  padding: 0 12px;
+  font-size: 0.8rem;
+}
+
+.landing-head .notify-body strong {
+  font-size: 0.92rem;
+}
+
+/* Wide enough that the name never takes more than two lines; past that the button wraps below. */
+.landing-head .notify-text {
+  min-width: 8.5rem;
 }
 
 .cart-count {
@@ -2219,7 +2291,11 @@ a {
   }
 
   .cart-btn,
-  .cart-dock[data-empty] .cart-btn {
+  .cart-slot[data-empty] .cart-btn {
     transform: none;
+  }
+
+  .landing-head .cart-slot {
+    transition: none;
   }
 }

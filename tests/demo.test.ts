@@ -315,6 +315,13 @@ describe("nearest location and add-ons", () => {
     expect(state.addOns).toEqual(["tri-immune"]);
     expect(reducer(state, { type: "reset" })).toMatchObject({ addOns: [], locationId: "naples" });
   });
+
+  it("opens and closes the visit cart, and closes it on reset", () => {
+    const open = run([{ type: "toggleAddOn", addOn: "b12" }, { type: "setCartOpen", open: true }]);
+    expect(open.cartOpen).toBe(true);
+    expect(reducer(open, { type: "setCartOpen", open: false }).cartOpen).toBe(false);
+    expect(reducer(open, { type: "reset" }).cartOpen).toBe(false);
+  });
 });
 
 describe("wav encoding", () => {

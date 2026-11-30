@@ -14,6 +14,7 @@ import {
   type DemoState,
   type SafetyAnswers,
 } from "@/lib/demo/state";
+import { CartButton } from "../Cart";
 import { TypedParagraph } from "../TypedParagraph";
 import { VoiceOrb } from "../VoiceOrb";
 import Image from "next/image";
@@ -66,55 +67,60 @@ export function Landing({ state, dispatch }: Props) {
 
   return (
     <section className="screen landing" aria-labelledby="landing-title">
-      <ScreenHead />
-      <div className="notify">
-        <span className="notify-thumb map-thumb">
-          {failedMap !== location.id && (
-            <Image
-              key={location.id}
-              src={location.map}
-              alt={`Map showing ${location.name}`}
-              width={56}
-              height={56}
-              priority
-              unoptimized
-              onError={() => setFailedMap(location.id)}
-            />
-          )}
-          <span className="map-pin" aria-hidden="true" />
-          <a
-            className="map-credit"
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Map data © OpenStreetMap contributors (opens in a new tab)"
-            title="Map data © OpenStreetMap contributors"
-          >
-            ©
-          </a>
-        </span>
-        <div className="notify-body">
-          <div className="notify-text">
-            <strong>{location.name}</strong>
-            <span className="notify-meta">
-              {metaParts.map((part, i) => (
-                <span key={part.text}>
-                  {i > 0 && <span aria-hidden="true"> • </span>}
-                  <span className={part.className}>{part.text}</span>
-                </span>
-              ))}
-            </span>
+      <header className="landing-head">
+        <div className="notify">
+          <span className="notify-thumb map-thumb">
+            {failedMap !== location.id && (
+              <Image
+                key={location.id}
+                src={location.map}
+                alt={`Map showing ${location.name}`}
+                width={56}
+                height={56}
+                priority
+                unoptimized
+                onError={() => setFailedMap(location.id)}
+              />
+            )}
+            <span className="map-pin" aria-hidden="true" />
+            <a
+              className="map-credit"
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Map data © OpenStreetMap contributors (opens in a new tab)"
+              title="Map data © OpenStreetMap contributors"
+            >
+              ©
+            </a>
+          </span>
+          <div className="notify-body">
+            <div className="notify-text">
+              <strong>{location.name}</strong>
+              <span className="notify-meta">
+                {metaParts.map((part, i) => (
+                  <span key={part.text}>
+                    {i > 0 && <span aria-hidden="true"> • </span>}
+                    <span className={part.className}>{part.text}</span>
+                  </span>
+                ))}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="notify-book"
+              aria-label={`Book a drip at ${location.name}`}
+              onClick={() => dispatch({ type: "bookFromLanding" })}
+            >
+              Book a drip
+            </button>
           </div>
-          <button
-            type="button"
-            className="notify-book"
-            aria-label={`Book a drip at ${location.name}`}
-            onClick={() => dispatch({ type: "bookFromLanding" })}
-          >
-            Book a drip
-          </button>
         </div>
-      </div>
+        <CartButton
+          count={state.addOns.length}
+          onOpen={() => dispatch({ type: "setCartOpen", open: true })}
+        />
+      </header>
 
       <div className="landing-space" />
 

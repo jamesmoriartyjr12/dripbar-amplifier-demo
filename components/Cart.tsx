@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type Dispatch } from "react";
+import { useEffect, useRef, type Dispatch } from "react";
 import { addOnById, productPrice } from "@/lib/demo/content";
 import { currentLocation, type Action, type DemoState } from "@/lib/demo/state";
 import { Close } from "./ui";
@@ -30,7 +30,38 @@ const Bag = () => (
   </svg>
 );
 
-/** Add-ons picked with the + tiles, visible from every step of the journey. */
+/** Bag icon with the add-on count; hidden while empty, pops in with the first add-on. */
+export function CartButton({
+  count,
+  onOpen,
+}: {
+  count: number;
+  onOpen: () => void;
+}) {
+  return (
+    <span className="cart-slot" data-empty={count === 0 || undefined}>
+      <button
+        type="button"
+        className="icon-btn cart-btn"
+        aria-label={`Your visit, ${count} ${count === 1 ? "item" : "items"}`}
+        aria-haspopup="dialog"
+        onClick={onOpen}
+      >
+        <Bag />
+        {count > 0 && (
+          <span key={count} className="cart-count" aria-hidden="true">
+            {count}
+          </span>
+        )}
+      </button>
+    </span>
+  );
+}
+
+/**
+ * The visit cart sheet, plus a fixed top-right cart button on screens that don't place their own
+ * (the landing puts one in its header).
+ */
 export function Cart({
   state,
   dispatch,
@@ -38,7 +69,6 @@ export function Cart({
   state: DemoState;
   dispatch: Dispatch<Action>;
 }) {
-  const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   const location = currentLocation(state);
   const items = state.addOns.map(addOnById);
@@ -48,38 +78,25 @@ export function Cart({
     0,
   );
   const hidden = HIDDEN_ON.includes(state.step);
+  const open = state.cartOpen && !hidden;
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !hidden && !dialog.open) dialog.showModal();
-    if ((!open || hidden) && dialog.open) dialog.close();
-  }, [open, hidden]);
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
 
-  const close = () => setOpen(false);
+  const close = () => dispatch({ type: "setCartOpen", open: false });
 
   return (
     <>
-      {!hidden && (
-        <div className="cart-dock" data-empty={count === 0 || undefined}>
-          <button
-            type="button"
-            className="icon-btn cart-btn"
-            aria-label={
-              count
-                ? `Your visit, ${count} ${count === 1 ? "item" : "items"}`
-                : "Your visit, empty"
-            }
-            aria-haspopup="dialog"
-            onClick={() => setOpen(true)}
-          >
-            <Bag />
-            {count > 0 && (
-              <span key={count} className="cart-count" aria-hidden="true">
-                {count}
-              </span>
-            )}
-          </button>
+      {!hidden && state.step !== "landing" && (
+        <div className="cart-dock">
+          <CartButton
+            count={count}
+            onOpen={() => dispatch({ type: "setCartOpen", open: true })}
+          />
         </div>
       )}
       <dialog

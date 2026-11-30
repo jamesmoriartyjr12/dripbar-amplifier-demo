@@ -279,18 +279,6 @@ a {
   position: relative;
 }
 
-.notify::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: -7px;
-  height: 14px;
-  border-radius: 0 0 16px 16px;
-  background: rgba(255, 255, 255, 0.5);
-  z-index: -1;
-}
-
 .notify-thumb {
   flex: none;
   width: 48px;

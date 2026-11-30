@@ -11,43 +11,29 @@ import {
   SAMPLE_TRANSCRIPTS,
 } from "@/lib/demo/content";
 import { sampleVoiceRecord, scenarioInfo, type Action, type DemoState, type VoiceRecord } from "@/lib/demo/state";
+import { TypedParagraph } from "../TypedParagraph";
 import { VoiceOrb } from "../VoiceOrb";
-import { Close, Drip, Heading, Keyboard, Mic, Play, ScreenHead } from "../ui";
+import { Close, Drip, Heading, Keyboard, Mic, ScreenHead } from "../ui";
 
 interface Props {
   state: DemoState;
   dispatch: Dispatch<Action>;
 }
 
-export function Intake({ state, dispatch }: Props) {
+export function Intake({ dispatch }: Props) {
   return (
     <section className="screen intake-screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 1 of 4" />
-      <p className="eyebrow">How you&apos;re feeling</p>
-      <Heading>Tell us how you&apos;re feeling this morning</Heading>
-      <p className="lede">Talk for about 22 seconds, like you&apos;d tell a friend. It helps us pick your next question.</p>
-      <button
-        type="button"
-        className="talk-button"
-        onClick={() => dispatch({ type: "startTalk" })}
-        aria-describedby="talk-hint"
-      >
+      <ScreenHead onBack={() => dispatch({ type: "back" })} />
+      <TypedParagraph
+        greeting="How are you feeling this morning?"
+        rest="Talk to me for about 22 seconds, like you'd tell a friend."
+      />
+      <button type="button" className="talk-button" onClick={() => dispatch({ type: "startTalk" })}>
         <VoiceOrb state="idle" />
         <span className="talk-label">
           <Mic /> <span>Tap to talk</span>
         </span>
       </button>
-      <p id="talk-hint" className="talk-hint">
-        {state.liveEnabled ? "About 22 seconds. We'll ask before the microphone turns on." : "About 22 seconds. We'll ask first, and the audio is discarded afterward."}
-      </p>
-      <div className="secondary-options" role="group" aria-label="Other ways to answer">
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => dispatch({ type: "startSample" })}>
-          <Play /> Use demo sample
-        </button>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => dispatch({ type: "typeInstead" })}>
-          <Keyboard /> Type instead
-        </button>
-      </div>
     </section>
   );
 }
@@ -55,7 +41,7 @@ export function Intake({ state, dispatch }: Props) {
 export function Consent({ state, dispatch }: Props) {
   return (
     <section className="screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 1 of 4" />
+      <ScreenHead onBack={() => dispatch({ type: "back" })} />
       <p className="eyebrow">Before we record</p>
       <Heading>Is it okay to use your microphone?</Heading>
       <div className="card stack" style={{ gap: 10 }}>

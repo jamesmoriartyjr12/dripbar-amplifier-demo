@@ -129,13 +129,6 @@ export function DemoApp() {
             {screen}
           </main>
         </OrbProvider>
-        {state.step === "landing" || state.step === "capture" ? null : (
-          <footer className="footnote">
-            <button type="button" className="link-btn" onClick={() => dispatch({ type: "reset" })}>
-              Restart
-            </button>
-          </footer>
-        )}
       </div>
     </div>
   );

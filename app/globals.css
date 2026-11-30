@@ -250,12 +250,6 @@ a {
   background: #fbfbfe;
 }
 
-.step-count {
-  margin-left: auto;
-  font-size: 0.78rem;
-  color: var(--muted);
-  letter-spacing: 0.02em;
-}
 
 /* ---------- Landing (shot home screen) ---------- */
 
@@ -1389,12 +1383,6 @@ a {
   font-weight: 600;
 }
 
-.footnote {
-  font-size: 0.75rem;
-  color: var(--muted);
-  text-align: center;
-  padding: 0 22px 20px;
-}
 
 /* ---------- Tap to talk ---------- */
 
@@ -1477,20 +1465,7 @@ a {
   color: transparent;
 }
 
-.talk-hint {
-  margin: 4px 0 0;
-  text-align: center;
-  font-size: 0.86rem;
-  color: var(--muted);
-}
 
-.secondary-options {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
 
 .btn-small {
   min-height: 44px;

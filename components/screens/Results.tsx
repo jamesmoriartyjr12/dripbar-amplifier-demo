@@ -67,7 +67,7 @@ export function Questions({ state, dispatch }: Props) {
 
   return (
     <section className="screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 3 of 4" />
+      <ScreenHead onBack={() => dispatch({ type: "back" })} />
       <VoiceNotice state={state} dispatch={dispatch} />
       {state.voice?.kind === "signal" ? (
         <span className={`label-tag${state.voice.source === "live" ? " live" : ""}`} style={{ marginBottom: 12, alignSelf: "flex-start" }}>
@@ -265,7 +265,7 @@ export function Recommended({ state, dispatch }: Props) {
   };
   return (
     <section className="screen results">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step="Step 4 of 4" />
+      <ScreenHead onBack={() => dispatch({ type: "back" })} />
       <p className="query-pill">
         <Search />
         <span>{concerns.length ? `Help with ${concernLine(concerns)}` : "Help me feel better today"}</span>

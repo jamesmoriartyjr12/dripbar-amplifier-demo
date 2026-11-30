@@ -2,7 +2,7 @@
 
 A mobile-first web demo of the journey a customer takes after tapping a Sunday-morning Facebook ad: a voice (or typed) check-in, a quick safety check, one better follow-up question, products recommended for them that a clinician confirms at the visit, and a simulated booking.
 
-It opens in **demo mode**, which needs no credentials. **Tap to talk** asks for consent, then records about 22 seconds from the real microphone, with a live timer and ripple rings around the orb that follow the mic level. The audio never leaves the device and is discarded when recording stops, and the result shown is labeled as simulated. If there's no microphone or permission is denied, the same recording screen plays with a simulated level, labeled as such. **Use demo sample** and **Type instead** remain as secondary options. Appointments, prices shown as local list prices, and the booking are all labeled as samples or simulated.
+It opens in **demo mode**, which needs no credentials. **Tap to talk** asks for consent, then records about 22 seconds from the real microphone, with a live timer and ripple rings around the orb that follow the mic level. The audio never leaves the device and is discarded when recording stops, and the result shown is labeled as simulated. If there's no microphone or permission is denied, the same recording screen plays with a simulated level, labeled as such. The consent screen also offers **Type instead** for anyone who'd rather not talk. Appointments, prices shown as local list prices, and the booking are all labeled as samples or simulated.
 
 ## Run it
 
@@ -39,7 +39,7 @@ Nothing presenter-facing appears in the customer UI. Use URL parameters instead:
 | `/?loc=naples` | Pins the clinic (ids in `lib/demo/locations.ts`; aliases such as `reno`, `newport`). Without it, browser geolocation picks the nearest location, falling back to Huntington Beach if location is denied |
 | `/?orb=1a` … `1d`, `2`, `3`, `4` | Picks the orb design. Aurora (`1a`, Pearl) is the default; `1b` Sunrise, `1c` Deep glass, `1d` Halo are its variations, and `1` means `1a`. `/orbs` previews every option side by side (`/orbs?set=aurora` for just the Aurora options). Orbs live in `components/orbs/` |
 
-The footer **Restart** link (and **Start over** on the confirmation) resets the walkthrough.
+**Start over** on the confirmation (and on the emergency and medical screens) resets the walkthrough; otherwise reload the page.
 
 Each sign's usable result promotes one plain-language question to the top. Thirst and nausea are asked in every path.
 
@@ -87,7 +87,7 @@ Reference: [Quickstart](https://docs.amplifierhealth.com/guides/quickstart/) · 
 Open `http://localhost:3000` (fatigue sample). Hold the phone, or present it from the laptop browser.
 
 1. **The ad (0:00).** "Sunday morning, someone taps our Facebook ad and lands here: their nearest DRIPBaR, how far away it is and when it closes, and a greeting that asks how they're doing." Tap the **I'm feeling…** bar.
-2. **Voice check-in (0:10).** "*Tell us how you're feeling this morning*, by voice or by typing." Tap the orb (**Tap to talk**), agree on the consent screen, and speak for a few seconds; the rings around the orb follow your voice. Tap the orb to stop. "The audio is discarded on the spot; in demo mode the result is simulated and labeled that way. Then a short thinking state." *(No mic in the room? The same screen plays with a simulated level. **Use demo sample** gives the scripted 5-second version.)*
+2. **Voice check-in (0:10).** "*How are you feeling this morning? Talk to me for about 22 seconds, like you'd tell a friend.*" Tap the orb (**Tap to talk**), agree on the consent screen, and speak for a few seconds; the rings around the orb follow your voice. Tap the orb to stop. "The audio is discarded on the spot; in demo mode the result is simulated and labeled that way. Then a short thinking state." *(No mic in the room? The same screen plays with a simulated level.)*
 3. **Safety check (0:25).** "Before we suggest anything, four safety questions." Answer Yes, No, No, No and tap **Continue**. *(Optional aside: answering Yes to the last question ends the demo at "In a real emergency, call 911.")*
 4. **One better question (0:35).** "The voice result moved one question to the top: *Is low energy one of your main concerns today?* The customer still decides." Tap **Yes**, then thirst **Yes** and nausea **No**. Tap **See my options**.
 5. **Recommended for you (0:48).** "Powerpack ($224) leads because they said low energy is a main concern, with 100% Hydration ($109) next to it. Evolve membership and Oral Supplements appear for between visits. Each is a product card with its own image, price and a **+** button; every option is framed as *a clinician confirms at your visit*." Tap **+** on Powerpack, tap a product name to open its details sheet (why it's here), then **Book my visit**.

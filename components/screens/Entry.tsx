@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type Dispatch } from "react";
 import { ADD_ONS, productPrice } from "@/lib/demo/content";
 import { formatDistance, openStatus } from "@/lib/demo/locations";
 import { currentLocation, type Action, type DemoState, type SafetyAnswers } from "@/lib/demo/state";
+import { TypedParagraph } from "../TypedParagraph";
 import { VoiceOrb } from "../VoiceOrb";
 import Image from "next/image";
 import { CheckSmall, Heading, Plus, ScreenHead, Stethoscope, YesNo } from "../ui";
@@ -24,33 +25,6 @@ function useMinute(): number | null {
     minuteClock,
     () => Math.floor(Date.now() / 60_000),
     () => null,
-  );
-}
-
-const WORD_STEP_MS = 110;
-
-/**
- * One flowing paragraph that writes itself in word by word, like the shot's live transcript:
- * written words settle to full ink while the newest ones trail off in gray.
- */
-function TypedParagraph({ greeting, rest }: { greeting: string; rest: string }) {
-  let index = 0;
-  const words = (text: string) =>
-    text.split(" ").map((word, i) => (
-      <span key={i}>
-        {i > 0 && " "}
-        <span className="typed-word" style={{ animationDelay: `${index++ * WORD_STEP_MS}ms` }}>
-          {word}
-        </span>
-      </span>
-    ));
-  return (
-    <div className="typed-thread">
-      <Heading id="landing-title" className="typed-line">
-        {words(greeting)}
-      </Heading>{" "}
-      <p className="typed-line">{words(rest)}</p>
-    </div>
   );
 }
 
@@ -103,6 +77,7 @@ export function Landing({ state, dispatch }: Props) {
       <div className="landing-space" />
 
       <TypedParagraph
+        id="landing-title"
         greeting={state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
         rest={"Tired? Run\u00a0down? Feeling great? Tell me how you're doing and I'll take it from there."}
       />
@@ -164,7 +139,7 @@ export function Safety({ state, dispatch }: Props) {
   const complete = Object.values(state.safety).every((value) => value !== null);
   return (
     <section className="screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} step={state.scenario === "typed" ? "Step 1 of 4" : "Step 2 of 4"} />
+      <ScreenHead onBack={() => dispatch({ type: "back" })} />
       <p className="eyebrow">Safety first</p>
       <Heading>A quick safety check</Heading>
       <p className="lede">Four quick questions before we suggest anything.</p>

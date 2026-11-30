@@ -27,6 +27,33 @@ function useMinute(): number | null {
   );
 }
 
+const WORD_STEP_MS = 110;
+
+/**
+ * One flowing paragraph that writes itself in word by word, like the shot's live transcript:
+ * written words settle to full ink while the newest ones trail off in gray.
+ */
+function TypedParagraph({ greeting, rest }: { greeting: string; rest: string }) {
+  let index = 0;
+  const words = (text: string) =>
+    text.split(" ").map((word, i) => (
+      <span key={i}>
+        {i > 0 && " "}
+        <span className="typed-word" style={{ animationDelay: `${index++ * WORD_STEP_MS}ms` }}>
+          {word}
+        </span>
+      </span>
+    ));
+  return (
+    <div className="typed-thread">
+      <Heading id="landing-title" className="typed-line">
+        {words(greeting)}
+      </Heading>{" "}
+      <p className="typed-line">{words(rest)}</p>
+    </div>
+  );
+}
+
 export function Landing({ state, dispatch }: Props) {
   const [failedMap, setFailedMap] = useState<string | null>(null);
   const location = currentLocation(state);
@@ -75,13 +102,10 @@ export function Landing({ state, dispatch }: Props) {
 
       <div className="landing-space" />
 
-      <Heading id="landing-title" className="display landing-greeting">
-        {state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
-      </Heading>
-      <p className="lede landing-sub">
-        <span>How&apos;s it going today?</span>
-        <span>We can detect hydration signals just from your voice.</span>
-      </p>
+      <TypedParagraph
+        greeting={state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
+        rest={"How's it going today? We can detect hydration signals just from your voice."}
+      />
 
       <ul className="addons" aria-label="Quick shot add-ons">
         {ADD_ONS.map((addOn) => {

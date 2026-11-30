@@ -417,18 +417,50 @@ a {
   overflow-wrap: anywhere;
 }
 
-/* Like the shot's "Hey, Mathew!": a short greeting, then the conversation in lighter lines. */
-.display.landing-greeting {
-  font-weight: 600;
-  margin-bottom: 8px;
+.typed-thread {
+  margin: 0 0 20px;
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
 }
 
-.landing-sub span {
-  display: block;
+.typed-line {
+  display: inline;
+  margin: 0;
+  font: inherit;
 }
 
-.landing-sub {
-  margin: 0 0 4px;
+.typed-line:focus {
+  outline: none;
+}
+
+.typed-word {
+  display: inline-block;
+  animation: word-in 1.4s ease-out both;
+}
+
+@keyframes word-in {
+  0% {
+    opacity: 0;
+    color: #b9bcc6;
+    transform: translateY(0.2em);
+  }
+  25% {
+    opacity: 1;
+    color: #b9bcc6;
+    transform: none;
+  }
+  100% {
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typed-word {
+    animation: none;
+  }
 }
 
 .notify .price {

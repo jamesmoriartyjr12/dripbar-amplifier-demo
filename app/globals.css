@@ -359,6 +359,9 @@ a {
 
 .notify-body .notify-meta {
   display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 2px;
   font-size: 0.74rem;
   color: var(--ink-soft);

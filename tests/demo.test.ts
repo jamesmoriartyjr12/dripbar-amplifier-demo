@@ -346,9 +346,9 @@ describe("landing personalization, distance and hours", () => {
   });
 
   it("formats distance in miles", () => {
-    expect(formatDistance(4.02)).toBe("2.5 mi away");
-    expect(formatDistance(0.05)).toBe("Under 0.1 mi away");
-    expect(formatDistance(3218.7)).toBe("2,000 mi away");
+    expect(formatDistance(4.02)).toBe("2.5m away");
+    expect(formatDistance(0.05)).toBe("Under 0.1m away");
+    expect(formatDistance(3218.7)).toBe("2,000m away");
   });
 
   it("keeps distance only for a geolocated pick", () => {
@@ -360,19 +360,14 @@ describe("landing personalization, distance and hours", () => {
 
   it("computes open status in the location's own time zone", () => {
     // Monday Nov 30, 2026, 11:00 AM in Los Angeles (19:00 UTC)
-    expect(openStatus(loc("huntington-beach"), at("2026-11-30T19:00:00Z")).label).toBe("Open now • Closes in 7 hours");
+    expect(openStatus(loc("huntington-beach"), at("2026-11-30T19:00:00Z"))).toEqual({ open: true, label: "Open" });
     // Same instant is 2 PM in New York: Cranford closes at 3 PM on Mondays
-    expect(openStatus(loc("cranford-nj"), at("2026-11-30T19:00:00Z")).label).toBe("Open now • Closes in 1 hour");
-    expect(openStatus(loc("huntington-beach"), at("2026-12-01T02:00:00Z")).label).toBe("Open now • Closes in 30 min");
+    expect(openStatus(loc("cranford-nj"), at("2026-11-30T19:00:00Z"))).toEqual({ open: true, label: "Closes soon" });
+    expect(openStatus(loc("huntington-beach"), at("2026-12-01T02:00:00Z")).label).toBe("Closes soon");
     // 8 AM Monday in Los Angeles: before opening
-    expect(openStatus(loc("huntington-beach"), at("2026-11-30T16:00:00Z")).label).toBe("Closed • Opens 9:30 AM today");
-    // Saturday 7 PM in Los Angeles: opens Sunday 10 AM
-    expect(openStatus(loc("huntington-beach"), at("2026-12-06T03:00:00Z")).label).toBe("Closed • Opens 10 AM tomorrow");
-    // Greensboro Saturday evening: closed Sunday, so Monday
-    expect(openStatus(loc("greensboro"), at("2026-12-05T23:00:00Z")).label).toBe("Closed • Opens 10 AM Monday");
-    // Newport Monday evening: closed Tuesday, so Wednesday
-    expect(openStatus(loc("newport-goddard-row"), at("2026-11-30T23:00:00Z")).label).toBe("Closed • Opens 10 AM Wednesday");
-    expect(openStatus(loc("newport-goddard-row"), at("2026-11-30T23:00:00Z")).open).toBe(false);
+    expect(openStatus(loc("huntington-beach"), at("2026-11-30T16:00:00Z"))).toEqual({ open: false, label: "Closed" });
+    // Newport is closed on Tuesdays
+    expect(openStatus(loc("newport-goddard-row"), at("2026-12-01T17:00:00Z"))).toEqual({ open: false, label: "Closed" });
   });
 
   it("Book on the location card goes to the safety check, then the typed questions", () => {

@@ -312,30 +312,14 @@ export const SAMPLE_DISTANCE_KM = 2.5 * KM_PER_MILE;
 
 export function formatDistance(km: number): string {
   const miles = km / KM_PER_MILE;
-  if (miles < 0.1) return "Under 0.1 mi away";
-  if (miles < 10) return `${miles.toFixed(1)} mi away`;
-  return `${Math.round(miles).toLocaleString("en-US")} mi away`;
+  if (miles < 0.1) return "Under 0.1m away";
+  if (miles < 10) return `${miles.toFixed(1)}m away`;
+  return `${Math.round(miles).toLocaleString("en-US")}m away`;
 }
-
-const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
 
 function minutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
-}
-
-function clock(hhmm: string): string {
-  const [h, m] = hhmm.split(":").map(Number);
-  const hour = h % 12 === 0 ? 12 : h % 12;
-  return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 }
 
 /** Weekday (0 = Sunday) and minutes past midnight at `now` in the given time zone. */
@@ -363,14 +347,9 @@ export interface OpenStatus {
   label: string;
 }
 
-/** "Open now • Closes in 4 hours" or "Closed • Opens 9 AM tomorrow", in the location's own time zone. */
-/** Whole hours are rounded down, so the countdown never promises more time than is left. */
-function timeLeft(mins: number): string {
-  if (mins < 60) return `${mins} min`;
-  const hours = Math.floor(mins / 60);
-  return `${hours} ${hours === 1 ? "hour" : "hours"}`;
-}
+const CLOSING_SOON_MINUTES = 60;
 
+/** "Open", "Closes soon" (last hour) or "Closed", in the location's own time zone. */
 export function openStatus(
   loc: Pick<DripLocation, "hours" | "timeZone">,
   now: Date,
@@ -378,20 +357,8 @@ export function openStatus(
   const { day, minute } = localTime(now, loc.timeZone);
   const today = loc.hours[day];
   if (today && minute >= minutes(today[0]) && minute < minutes(today[1])) {
-    return {
-      open: true,
-      label: `Open now • Closes in ${timeLeft(minutes(today[1]) - minute)}`,
-    };
-  }
-  if (today && minute < minutes(today[0])) {
-    return { open: false, label: `Closed • Opens ${clock(today[0])} today` };
-  }
-  for (let ahead = 1; ahead <= 7; ahead++) {
-    const next = loc.hours[(day + ahead) % 7];
-    if (next) {
-      const when = ahead === 1 ? "tomorrow" : WEEKDAYS[(day + ahead) % 7];
-      return { open: false, label: `Closed • Opens ${clock(next[0])} ${when}` };
-    }
+    const soon = minutes(today[1]) - minute <= CLOSING_SOON_MINUTES;
+    return { open: true, label: soon ? "Closes soon" : "Open" };
   }
   return { open: false, label: "Closed" };
 }

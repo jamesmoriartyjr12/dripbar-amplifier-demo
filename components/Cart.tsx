@@ -61,7 +61,7 @@ export function Cart({
   return (
     <>
       {!hidden && (
-        <div className="cart-dock">
+        <div className="cart-dock" data-empty={count === 0 || undefined}>
           <button
             type="button"
             className="icon-btn cart-btn"

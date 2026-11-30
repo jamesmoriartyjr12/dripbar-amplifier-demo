@@ -2094,6 +2094,20 @@ a {
   position: absolute;
   top: 20px;
   right: 20px;
+  transition:
+    opacity 200ms ease-out,
+    transform 360ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* Empty: out of sight, the tab order and the accessibility tree; it pops in with the first add-on. */
+.cart-dock[data-empty] .cart-btn {
+  opacity: 0;
+  transform: scale(0.5);
+  visibility: hidden;
+  transition:
+    opacity 160ms ease-in,
+    transform 160ms ease-in,
+    visibility 0s linear 160ms;
 }
 
 .cart-count {
@@ -2202,5 +2216,10 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .cart-count {
     animation: none;
+  }
+
+  .cart-btn,
+  .cart-dock[data-empty] .cart-btn {
+    transform: none;
   }
 }

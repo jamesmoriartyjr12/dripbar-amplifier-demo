@@ -80,10 +80,10 @@ describe("safety routes", () => {
     const afterVoice = run([{ type: "startCheckIn" }, { type: "startSample" }, { type: "voiceResult", record: sampleVoiceRecord("voice-fatigue") }]);
     expect(afterVoice.step).toBe("safety");
     expect(afterVoice.voice).not.toBeNull();
-    expect(reducer(afterVoice, { type: "back" }).step).toBe("intake");
+    expect(reducer(afterVoice, { type: "back" }).step).toBe("landing");
     expect(run(SAFE_ANSWERS, afterVoice).step).toBe("questions");
     expect(reducer(run(SAFE_ANSWERS, afterVoice), { type: "back" }).step).toBe("safety");
-    expect(run([{ type: "startCheckIn" }, ...SAFE_ANSWERS]).step).toBe("intake");
+    expect(run([{ type: "startCheckIn" }, ...SAFE_ANSWERS]).step).toBe("capture");
   });
 });
 
@@ -200,7 +200,7 @@ describe("standard path", () => {
     ]);
     expect(questionOrder(state)).toEqual(["thirst", "nausea"]);
     expect(buildTrace(state)[0].label).toBe("Live analysis failed: HTTP 401 UNAUTHORIZED");
-    expect(reducer(state, { type: "useSampleInstead" })).toMatchObject({ step: "intake", liveEnabled: false, voice: null });
+    expect(reducer(state, { type: "useSampleInstead" })).toMatchObject({ step: "capture", captureMode: "sample", liveEnabled: false, voice: null });
   });
 
   it("typed scenario skips the voice screen entirely", () => {
@@ -210,14 +210,14 @@ describe("standard path", () => {
     expect(run(SAFE_ANSWERS, typed).step).toBe("questions");
   });
 
-  it("tap to talk always asks for consent before the microphone opens", () => {
-    const demo = run([{ type: "chooseSlot", slot: "11:40" }, { type: "startTalk" }]);
-    expect(demo.step).toBe("consent");
-    expect(reducer(demo, { type: "consentGiven" })).toMatchObject({ step: "capture", captureMode: "mic" });
-    const enabled = run([{ type: "setLiveEnabled", enabled: true }, { type: "chooseSlot", slot: "11:40" }, { type: "startTalk" }]);
+  it("tapping I'm feeling opens the recording directly; live mode asks for consent first", () => {
+    expect(run([{ type: "startCheckIn" }])).toMatchObject({ step: "capture", captureMode: "mic" });
+    expect(reducer(run([{ type: "startCheckIn" }]), { type: "back" }).step).toBe("landing");
+    const enabled = run([{ type: "setLiveEnabled", enabled: true }, { type: "startCheckIn" }]);
+    expect(enabled.step).toBe("consent");
     expect(reducer(enabled, { type: "consentGiven" })).toMatchObject({ step: "capture", captureMode: "live" });
-    expect(run([{ type: "chooseSlot", slot: "11:40" }, { type: "consentGiven" }]).step).toBe("intake");
-    expect(run([{ type: "startTalk" }]).step).toBe("landing");
+    expect(reducer(enabled, { type: "back" }).step).toBe("landing");
+    expect(run([{ type: "consentGiven" }]).step).toBe("landing");
   });
 });
 
@@ -376,6 +376,6 @@ describe("landing personalization, distance and hours", () => {
   });
 
   it("starts the check-in from the landing", () => {
-    expect(reducer(initialState(), { type: "startCheckIn" }).step).toBe("intake");
+    expect(reducer(initialState(), { type: "startCheckIn" })).toMatchObject({ step: "capture", captureMode: "mic" });
   });
 });

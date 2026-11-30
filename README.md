@@ -2,7 +2,7 @@
 
 A mobile-first web demo of the journey a customer takes after tapping a Sunday-morning Facebook ad: a voice (or typed) check-in, a quick safety check, one better follow-up question, products recommended for them that a clinician confirms at the visit, and a simulated booking.
 
-It opens in **demo mode**, which needs no credentials. **Tap to talk** asks for consent, then records about 22 seconds from the real microphone, with a live timer and ripple rings around the orb that follow the mic level. The audio never leaves the device and is discarded when recording stops, and the result shown is labeled as simulated. If there's no microphone or permission is denied, the same recording screen plays with a simulated level, labeled as such. The consent screen also offers **Type instead** for anyone who'd rather not talk. Appointments, prices shown as local list prices, and the booking are all labeled as samples or simulated.
+It opens in **demo mode**, which needs no credentials. Tapping **I'm feeling…** on the landing opens the recording straight away (the browser asks for the microphone) and records about 22 seconds, with a live timer and ripple rings around the orb that follow the mic level. The audio never leaves the device and is discarded when recording stops, and the result shown is labeled as simulated. If there's no microphone or permission is denied, the same recording screen plays with a simulated level, labeled as such. Appointments, prices shown as local list prices, and the booking are all labeled as samples or simulated.
 
 ## Run it
 
@@ -21,7 +21,7 @@ npm run lint
 
 ## Hosted demo
 
-The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted build sets no secrets, so it runs in demo mode: Amplifier credentials aren't configured there, the live routes answer "not configured", and **Tap to talk** uses the on-device simulated result. To turn live mode on for the hosted app you would add `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_PRESENTER_KEY` as app secrets; without the presenter key, live stays off.
+The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted build sets no secrets, so it runs in demo mode: Amplifier credentials aren't configured there, the live routes answer "not configured", and the recording uses the on-device simulated result. To turn live mode on for the hosted app you would add `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_PRESENTER_KEY` as app secrets; without the presenter key, live stays off.
 
 ## Hidden demo switches
 
@@ -65,8 +65,8 @@ Customer copy never names a sign or says the voice found anything. Recommendatio
 **Verified with real credentials (Nov 23, 2026).** All five signs returned completed results from the real API, and the adapter matched its requests, job statuses, result fields and error bodies with no changes. The in-app live journey also ran end to end: consent, recording, polling, then the promoted question tagged Live analysis.
 
 1. Copy `.env.example` to `.env.local` and set **both** `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` (server-only), plus a `DEMO_PRESENTER_KEY` of your choice. Amplifier requires the `X-Account-ID` header on every request, so with only the key set the API returns 401 and the app keeps live mode off.
-2. Restart `npm run dev` and open `http://localhost:3000/?live=1&key=<your presenter key>`. **Tap to talk** then shows a **Live analysis** tag while recording and sends the recording to Amplifier instead of showing the simulated result.
-3. The customer sees a consent screen before the microphone opens or any audio leaves the device.
+2. Restart `npm run dev` and open `http://localhost:3000/?live=1&key=<your presenter key>`. Tapping **I'm feeling…** then shows a consent screen, and the recording shows a **Live analysis** tag and sends the recording to Amplifier instead of showing the simulated result.
+3. In live mode the customer sees a consent screen, with a **Type instead** option, before the microphone opens or any audio leaves the device. Demo mode skips it because the audio never leaves the device.
 
 How it works:
 
@@ -86,8 +86,8 @@ Reference: [Quickstart](https://docs.amplifierhealth.com/guides/quickstart/) · 
 
 Open `http://localhost:3000` (fatigue sample). Hold the phone, or present it from the laptop browser.
 
-1. **The ad (0:00).** "Sunday morning, someone taps our Facebook ad and lands here: their nearest DRIPBaR, how far away it is and when it closes, and a greeting that asks how they're doing." Tap the **I'm feeling…** bar.
-2. **Voice check-in (0:10).** "*How are you feeling this morning? Talk to me for about 22 seconds, like you'd tell a friend.*" Tap the orb (**Tap to talk**), agree on the consent screen, and speak for a few seconds; the rings around the orb follow your voice. Tap the orb to stop. "The audio is discarded on the spot; in demo mode the result is simulated and labeled that way. Then a short thinking state." *(No mic in the room? The same screen plays with a simulated level.)*
+1. **The ad (0:00).** "Sunday morning, someone taps our Facebook ad and lands here: their nearest DRIPBaR, how far away it is and when it closes, and a greeting that asks how they're doing." Tap the **I'm feeling…** bar (allow the microphone if the browser asks).
+2. **Voice check-in (0:10).** "Tapping it starts the recording right away: *Start speaking… tell us how this morning is going.*" Speak for a few seconds; the rings around the orb follow your voice. Tap the orb to stop. "The audio is discarded on the spot; in demo mode the result is simulated and labeled that way. Then a short thinking state." *(No mic in the room? The same screen plays with a simulated level.)*
 3. **Safety check (0:25).** "Before we suggest anything, four safety questions." Answer Yes, No, No, No and tap **Continue**. *(Optional aside: answering Yes to the last question ends the demo at "In a real emergency, call 911.")*
 4. **One better question (0:35).** "The voice result moved one question to the top: *Is low energy one of your main concerns today?* The customer still decides." Tap **Yes**, then thirst **Yes** and nausea **No**. Tap **See my options**.
 5. **Recommended for you (0:48).** "Powerpack ($224) leads because they said low energy is a main concern, with 100% Hydration ($109) next to it. Evolve membership and Oral Supplements appear for between visits. Each is a product card with its own image, price and a **+** button; every option is framed as *a clinician confirms at your visit*." Tap **+** on Powerpack, tap a product name to open its details sheet (why it's here), then **Book my visit**.

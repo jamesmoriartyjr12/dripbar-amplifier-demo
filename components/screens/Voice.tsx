@@ -11,31 +11,12 @@ import {
   SAMPLE_TRANSCRIPTS,
 } from "@/lib/demo/content";
 import { sampleVoiceRecord, scenarioInfo, type Action, type DemoState, type VoiceRecord } from "@/lib/demo/state";
-import { TypedParagraph } from "../TypedParagraph";
 import { VoiceOrb } from "../VoiceOrb";
-import { Close, Drip, Heading, Keyboard, Mic, ScreenHead } from "../ui";
+import { Close, Drip, Heading, Keyboard, ScreenHead } from "../ui";
 
 interface Props {
   state: DemoState;
   dispatch: Dispatch<Action>;
-}
-
-export function Intake({ dispatch }: Props) {
-  return (
-    <section className="screen intake-screen">
-      <ScreenHead onBack={() => dispatch({ type: "back" })} />
-      <TypedParagraph
-        greeting="How are you feeling this morning?"
-        rest="Talk to me for about 22 seconds, like you'd tell a friend."
-      />
-      <button type="button" className="talk-button" onClick={() => dispatch({ type: "startTalk" })}>
-        <VoiceOrb state="idle" />
-        <span className="talk-label">
-          <Mic /> <span>Tap to talk</span>
-        </span>
-      </button>
-    </section>
-  );
 }
 
 export function Consent({ state, dispatch }: Props) {

@@ -5,7 +5,7 @@ import { distanceKm, locationById, nearestLocation } from "@/lib/demo/locations"
 import { firstNameFromParam, initialState, reducer, scenarioFromParam } from "@/lib/demo/state";
 import { DEFAULT_ORB, OrbProvider, orbFromParam, type OrbVariant } from "./orbs";
 import { EmergencyStop, Landing, MedicalStop, Safety } from "./screens/Entry";
-import { Capture, Consent, Intake } from "./screens/Voice";
+import { Capture, Consent } from "./screens/Voice";
 import { Booked, Booking, Questions, Recommended } from "./screens/Results";
 
 const KEY_STORAGE = "dripbar-demo-presenter-key";
@@ -97,9 +97,6 @@ export function DemoApp() {
       break;
     case "medical":
       screen = <MedicalStop {...props} />;
-      break;
-    case "intake":
-      screen = <Intake {...props} />;
       break;
     case "consent":
       screen = <Consent {...props} />;

@@ -250,7 +250,6 @@ a {
   background: #fbfbfe;
 }
 
-
 /* ---------- Landing (shot home screen) ---------- */
 
 .stage:not([data-step="capture"]) .screen {
@@ -1383,90 +1382,6 @@ a {
   font-weight: 600;
 }
 
-
-/* ---------- Tap to talk ---------- */
-
-.intake-screen .lede {
-  margin-bottom: 0;
-}
-
-.talk-button {
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  margin: auto auto 0;
-  padding: 58px 40px 18px;
-  background: none;
-  border: 0;
-  border-radius: 36px;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.talk-button .orb {
-  transform: scale(1.6);
-  margin-bottom: 64px;
-  transition: transform 200ms ease;
-}
-
-.talk-button .orb-halo {
-  opacity: 1;
-  animation: talk-pulse 2.6s ease-in-out infinite;
-}
-
-.talk-button .orb-halo.h2 {
-  animation-delay: 0.4s;
-}
-
-.talk-button:hover .orb,
-.talk-button:focus-visible .orb {
-  transform: scale(1.68);
-}
-
-.talk-button:active .orb {
-  transform: scale(1.54);
-}
-
-@keyframes talk-pulse {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: scale(0.97);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.05);
-  }
-}
-
-.talk-label {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 54px;
-  padding: 0 28px 0 22px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: var(--shadow);
-  font-weight: 600;
-  font-size: 1.04rem;
-}
-
-.talk-label svg {
-  color: #8f3fd6;
-}
-
-.talk-label span {
-  background: var(--iris-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-
-
 .btn-small {
   min-height: 44px;
   font-size: 0.9rem;
@@ -1492,20 +1407,6 @@ a {
 
 .btn-stop:disabled {
   opacity: 0.5;
-}
-
-@media (max-height: 720px) {
-  .talk-button {
-    padding-top: 30px;
-  }
-  .talk-button .orb {
-    transform: scale(1.2);
-    margin-bottom: 30px;
-  }
-  .talk-button:hover .orb,
-  .talk-button:focus-visible .orb {
-    transform: scale(1.26);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

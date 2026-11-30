@@ -18,7 +18,6 @@ export type Step =
   | "safety"
   | "emergency"
   | "medical"
-  | "intake"
   | "consent"
   | "capture"
   | "questions"
@@ -182,7 +181,6 @@ export type Action =
   | { type: "setSafety"; field: keyof SafetyAnswers; value: boolean }
   | { type: "submitSafety" }
   | { type: "startSample" }
-  | { type: "startTalk" }
   | { type: "consentGiven" }
   | { type: "typeInstead" }
   | { type: "voiceResult"; record: VoiceRecord }
@@ -218,9 +216,8 @@ export function questionsComplete(state: DemoState): boolean {
 }
 
 const BACK: Partial<Record<Step, Step>> = {
-  intake: "landing",
-  consent: "intake",
-  capture: "intake",
+  consent: "landing",
+  capture: "landing",
   questions: "safety",
   recommended: "questions",
   confirm: "recommended",
@@ -232,8 +229,16 @@ function stillRecommended(state: DemoState, product: ProductId | null): ProductI
   return [...drips, ...ongoing].some((rec) => rec.product.id === product) ? product : null;
 }
 
-/** Voice comes first; the safety check follows it, before any questions or recommendations. */
-const firstStep = (state: DemoState): Step => (state.scenario === "typed" ? "safety" : "intake");
+/**
+ * Tapping "I'm feeling…" is the customer choosing to talk, so demo mode opens the recording straight away
+ * (the browser still asks for the microphone). Live mode sends audio to Amplifier, so it asks first.
+ * The safety check follows the voice step, before any questions or recommendations.
+ */
+function startVoice(state: DemoState): DemoState {
+  if (state.scenario === "typed") return { ...state, step: "safety" };
+  const fresh = { ...state, typedInstead: false, voice: null };
+  return state.liveEnabled ? { ...fresh, step: "consent" } : { ...fresh, captureMode: "mic", step: "capture" };
+}
 
 const clearedAnswers = (state: DemoState) => ({ ...state.answers, questions: {} });
 
@@ -252,14 +257,14 @@ export function reducer(state: DemoState, action: Action): DemoState {
     case "setName":
       return { ...state, firstName: action.firstName };
     case "startCheckIn": {
-      return state.step === "landing" ? { ...state, step: firstStep(state) } : state;
+      return state.step === "landing" ? startVoice(state) : state;
     }
     case "toggleAddOn": {
       const has = state.addOns.includes(action.addOn);
       return { ...state, addOns: has ? state.addOns.filter((id) => id !== action.addOn) : [...state.addOns, action.addOn] };
     }
     case "chooseSlot":
-      return { ...state, slot: action.slot, step: state.step === "landing" ? firstStep(state) : state.step };
+      return state.step === "landing" ? startVoice({ ...state, slot: action.slot }) : { ...state, slot: action.slot };
     case "setSafety":
       return { ...state, safety: { ...state.safety, [action.field]: action.value } };
     case "submitSafety": {
@@ -271,8 +276,6 @@ export function reducer(state: DemoState, action: Action): DemoState {
     }
     case "startSample":
       return { ...state, captureMode: "sample", typedInstead: false, voice: null, step: "capture" };
-    case "startTalk":
-      return state.step === "intake" ? { ...state, typedInstead: false, voice: null, step: "consent" } : state;
     case "consentGiven":
       return state.step === "consent"
         ? { ...state, captureMode: state.liveEnabled ? "live" : "mic", step: "capture" }
@@ -306,14 +309,16 @@ export function reducer(state: DemoState, action: Action): DemoState {
       return state.step === "confirm" ? { ...state, step: "booked" } : state;
     case "back": {
       if (state.step === "safety") {
-        return { ...state, step: state.scenario === "typed" ? "landing" : "intake" };
+        return { ...state, step: "landing" };
       }
       const previous = BACK[state.step];
       return previous ? { ...state, step: previous } : state;
     }
     case "useSampleInstead": {
       const keepStep = state.step === "landing" || state.step === "emergency" || state.step === "medical";
-      return { ...state, liveEnabled: false, voice: null, typedInstead: false, step: keepStep ? state.step : "intake" };
+      return keepStep
+        ? { ...state, liveEnabled: false, voice: null, typedInstead: false }
+        : { ...state, liveEnabled: false, voice: null, typedInstead: false, captureMode: "sample", step: "capture" };
     }
     case "reset":
       return { ...state, ...journey() };

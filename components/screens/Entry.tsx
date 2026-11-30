@@ -93,8 +93,8 @@ export function Landing({ state, dispatch }: Props) {
           </a>
         </span>
         <div className="notify-body">
-          <strong>{location.name}</strong>
-          <div className="notify-row">
+          <div className="notify-text">
+            <strong>{location.name}</strong>
             <span className="notify-meta">
               {metaParts.map((part, i) => (
                 <span key={part.text}>
@@ -103,15 +103,15 @@ export function Landing({ state, dispatch }: Props) {
                 </span>
               ))}
             </span>
-            <button
-              type="button"
-              className="notify-book"
-              aria-label={`Book a drip at ${location.name}`}
-              onClick={() => dispatch({ type: "bookFromLanding" })}
-            >
-              Book a drip
-            </button>
           </div>
+          <button
+            type="button"
+            className="notify-book"
+            aria-label={`Book a drip at ${location.name}`}
+            onClick={() => dispatch({ type: "bookFromLanding" })}
+          >
+            Book a drip
+          </button>
         </div>
       </div>
 

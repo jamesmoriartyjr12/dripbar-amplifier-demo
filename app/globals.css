@@ -278,11 +278,25 @@ a {
   object-fit: contain;
 }
 
+/* Name and status on the left, button on the right with its bottom on the status line. The text
+   column can't shrink below the one-line status, so the button wraps below rather than overlap. */
 .notify-body {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 12px;
+}
+
+.notify-text {
+  flex: 1 1 0;
   display: grid;
   gap: 1px;
+}
+
+.notify-body > .notify-book {
+  margin: 0 0 2px auto;
 }
 
 .notify-body strong {
@@ -357,16 +371,6 @@ a {
   outline-offset: 1px;
 }
 
-/* The status never truncates: when it and the button don't fit side by side, the button drops below. */
-.notify-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-  margin-top: 2px;
-}
-
 .notify-body .notify-meta {
   display: block;
   white-space: nowrap;
@@ -406,10 +410,6 @@ a {
   cursor: pointer;
 }
 
-.notify-book {
-  margin-left: auto;
-}
-
 @media (max-width: 359px) {
   .notify {
     gap: 10px;
@@ -418,10 +418,6 @@ a {
   .notify .map-thumb {
     width: 44px;
     height: 44px;
-  }
-
-  .notify-book {
-    padding: 0 12px;
   }
 }
 

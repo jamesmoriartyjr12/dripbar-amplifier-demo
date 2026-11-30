@@ -3,7 +3,11 @@
 import { useState, useSyncExternalStore, type Dispatch } from "react";
 import { flushSync } from "react-dom";
 import { ADD_ONS, productPrice } from "@/lib/demo/content";
-import { formatDistance, openStatus } from "@/lib/demo/locations";
+import {
+  SAMPLE_DISTANCE_KM,
+  formatDistance,
+  openStatus,
+} from "@/lib/demo/locations";
 import {
   currentLocation,
   type Action,
@@ -49,14 +53,10 @@ export function Landing({ state, dispatch }: Props) {
     minute === null ? null : openStatus(location, new Date(minute * 60_000));
   const hoursClass = `notify-hours${status?.open ? " open" : ""}`;
   const metaParts = [
-    ...(state.distanceKm !== null
-      ? [
-          {
-            text: formatDistance(state.distanceKm),
-            className: "notify-distance",
-          },
-        ]
-      : []),
+    {
+      text: formatDistance(state.distanceKm ?? SAMPLE_DISTANCE_KM),
+      className: "notify-distance",
+    },
     ...(status
       ? status.label
           .split(" • ")

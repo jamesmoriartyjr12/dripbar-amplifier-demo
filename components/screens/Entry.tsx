@@ -92,25 +92,27 @@ export function Landing({ state, dispatch }: Props) {
             ©
           </a>
         </span>
-        <span className="notify-body">
+        <div className="notify-body">
           <strong>{location.name}</strong>
-          <span className="notify-meta">
-            {metaParts.map((part, i) => (
-              <span key={part.text}>
-                {i > 0 && <span aria-hidden="true"> • </span>}
-                <span className={part.className}>{part.text}</span>
-              </span>
-            ))}
-          </span>
-        </span>
-        <button
-          type="button"
-          className="notify-book"
-          aria-label={`Book a visit at ${location.name}`}
-          onClick={() => dispatch({ type: "bookFromLanding" })}
-        >
-          Book
-        </button>
+          <div className="notify-row">
+            <span className="notify-meta">
+              {metaParts.map((part, i) => (
+                <span key={part.text}>
+                  {i > 0 && <span aria-hidden="true"> • </span>}
+                  <span className={part.className}>{part.text}</span>
+                </span>
+              ))}
+            </span>
+            <button
+              type="button"
+              className="notify-book"
+              aria-label={`Book a drip at ${location.name}`}
+              onClick={() => dispatch({ type: "bookFromLanding" })}
+            >
+              Book a drip
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="landing-space" />

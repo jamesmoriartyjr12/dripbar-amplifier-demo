@@ -357,12 +357,19 @@ a {
   outline-offset: 1px;
 }
 
+/* The status never truncates: when it and the button don't fit side by side, the button drops below. */
+.notify-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: 2px;
+}
+
 .notify-body .notify-meta {
   display: block;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 2px;
   font-size: 0.74rem;
   color: var(--ink-soft);
 }
@@ -387,7 +394,6 @@ a {
 
 .notify-book {
   flex: none;
-  align-self: center;
   min-height: 36px;
   padding: 0 16px;
   border: 0;
@@ -398,6 +404,25 @@ a {
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.notify-book {
+  margin-left: auto;
+}
+
+@media (max-width: 359px) {
+  .notify {
+    gap: 10px;
+  }
+
+  .notify .map-thumb {
+    width: 44px;
+    height: 44px;
+  }
+
+  .notify-book {
+    padding: 0 12px;
+  }
 }
 
 .notify-book:hover {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type Dispatch } from "react";
+import { flushSync } from "react-dom";
 import { ADD_ONS, productPrice } from "@/lib/demo/content";
 import { formatDistance, openStatus } from "@/lib/demo/locations";
 import { currentLocation, type Action, type DemoState, type SafetyAnswers } from "@/lib/demo/state";
@@ -113,7 +114,12 @@ export function Landing({ state, dispatch }: Props) {
           type="button"
           className="composer composer-voice"
           aria-label="I'm feeling… Start your voice check-in"
-          onClick={() => dispatch({ type: "startCheckIn" })}
+          onClick={() => {
+            const start = () => flushSync(() => dispatch({ type: "startCheckIn" }));
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            if (document.startViewTransition && !reduceMotion) document.startViewTransition(start);
+            else start();
+          }}
         >
           <span className="composer-text composer-placeholder">I&apos;m feeling…</span>
           <VoiceOrb state="idle" small />

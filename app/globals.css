@@ -1128,11 +1128,27 @@ a {
 }
 
 .voice-dock {
-  margin-top: auto;
+  margin: auto 0;
   display: grid;
   justify-items: center;
   gap: 16px;
   padding-top: 18px;
+}
+
+/* The landing composer's orb grows into the recording orb (View Transitions; a plain cut where unsupported). */
+.composer-voice .orb,
+.voice-dock .orb {
+  view-transition-name: voice-orb;
+}
+
+::view-transition-group(voice-orb) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
 }
 
 .state-label {
@@ -1644,11 +1660,6 @@ a {
   color: var(--muted);
 }
 
-.voice-hint {
-  min-height: 1.2em;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
 
 .orb-stop {
   background: none;

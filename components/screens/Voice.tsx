@@ -384,15 +384,6 @@ export function Capture({ state, dispatch }: Props) {
               ? `${formatClock(elapsed)} recorded · audio discarded`
               : `${formatClock(clipSeconds)} recorded`}
         </span>
-        {phase === "listening" && mode !== "sample" ? (
-          <span className="voice-hint" aria-hidden="true">
-            {canStop
-              ? "Tap the orb to stop"
-              : live
-                ? `Keep going (${LIVE_MIN_SECONDS} s minimum)`
-                : " "}
-          </span>
-        ) : null}
       </div>
     </section>
   );

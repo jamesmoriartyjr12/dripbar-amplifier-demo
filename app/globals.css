@@ -1568,7 +1568,7 @@ a {
 .topbar .logo {
   display: block;
   width: auto;
-  height: 48px;
+  height: 30px;
 }
 
 /* ---------- Landing add-on tiles ---------- */
@@ -1638,10 +1638,11 @@ a {
   font-weight: 600;
 }
 
+/* Centered on the price line, flush with the tile's right padding. */
 .addon-plus {
   position: absolute;
-  right: 6px;
-  top: 58px;
+  right: 8px;
+  bottom: 5px;
   width: 26px;
   height: 26px;
   border-radius: 50%;

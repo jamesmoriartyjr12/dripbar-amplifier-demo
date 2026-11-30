@@ -129,10 +129,10 @@ export function DemoApp() {
           <header className="topbar">
             <Image
               className="logo"
-              src="/brand/dripbar-logo.svg"
-              alt="The DRIPBaR Vitamin Therapy"
-              width={62}
-              height={50}
+              src="/brand/dripbar-wordmark.svg"
+              alt="DRIPBaR"
+              width={56}
+              height={32}
               priority
             />
           </header>

@@ -56,7 +56,7 @@ Customer copy never names a sign or says the voice found anything. Recommendatio
 ## Locations, prices and brand assets
 
 - `lib/demo/locations.ts` lists seven real DRIPBaR locations with addresses, coordinates and list prices taken from each location's page on thedripbar.com (schema.org data, Nov 24, 2026). Drip and add-on prices follow the chosen location. The landing card shows the location's name, address, open status (from each page's opening hours, computed in the location's own time zone, refreshed every minute) and, when the location came from geolocation, the distance away.
-- `public/brand/dripbar-logo.svg` and `dripbar-mark.svg` are vector traces of The DRIPBaR's official logo files (`/brand/logo.png` and the site icon on thedripbar.com), which the site publishes only as raster images.
+- `public/brand/dripbar-logo.svg` and `dripbar-mark.svg` are vector traces of The DRIPBaR's official logo files (`/brand/logo.png` and the site icon on thedripbar.com), which the site publishes only as raster images. `dripbar-wordmark.svg` is the logo cropped to just the DRIPBaR letters and filled black, used in the header.
 - `public/maps/` holds a small map thumbnail per location, cut from OpenStreetMap tiles by `node scripts/build-location-maps.mjs` (rerun it after adding a location). The images ship with the app, so the landing needs no map key or network. If a thumbnail is missing, a plain street-grid placeholder with the pin shows instead. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright); the © on each thumbnail links there.
 - Product and add-on images in `public/products/` are original generated images.
 

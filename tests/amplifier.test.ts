@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getJob, readAmplifierConfig, submitVoiceAnalysis, AmplifierError } from "@/lib/amplifier/adapter";
 import { interpretJob, promotesQuestion } from "@/lib/amplifier/interpret";
 import { handleAnalyze, handleJob, handleStatus } from "@/lib/amplifier/routes";
-import { checkAccess, readLimitedBody, resetBudgets } from "@/lib/amplifier/access";
+import { readLimitedBody, resetBudgets } from "@/lib/amplifier/access";
 import { analyzeLive } from "@/lib/amplifier/client";
-import { ACCESS_KEY, doneJob, ENV, JOB_ID, json, KEY_HEADERS, queuedJob, upstream } from "./fixtures";
+import { doneJob, ENV, JOB_ID, json, queuedJob, upstream } from "./fixtures";
 
 const config = { accountId: "acct-test", apiKey: "key-test", baseUrl: "https://amp.test" };
 
@@ -113,40 +113,16 @@ describe("adapter", () => {
 describe("route handlers", () => {
   beforeEach(() => resetBudgets());
 
-  const post = (body: FormData = audioForm(), headers: Record<string, string> = KEY_HEADERS) =>
+  const post = (body: FormData = audioForm(), headers: Record<string, string> = {}) =>
     new Request("http://localhost/api", { method: "POST", headers, body });
-  const poll = (token?: string, headers: Record<string, string> = KEY_HEADERS) =>
+  const poll = (token?: string, headers: Record<string, string> = {}) =>
     new Request("http://localhost/api", { headers: token === undefined ? headers : { ...headers, "x-job-token": token } });
   const fetchFor = (handler: (url: string) => Response, account?: { credits?: number; jobsToday?: number }) => ({
     fetchImpl: upstream(handler, account) as typeof fetch,
   });
 
-  it("refuses live calls without the access key, before reading the body or calling upstream", async () => {
-    const fetchImpl = vi.fn();
-    for (const headers of [{}, { "x-demo-key": "wrong" }] as Record<string, string>[]) {
-      const response = await handleAnalyze(post(audioForm(), headers), ENV, { fetchImpl: fetchImpl as typeof fetch });
-      expect(response.status).toBe(403);
-    }
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("keeps live off when the access key is missing or too short to resist guessing", () => {
-    const keyed = new Request("http://x", { headers: { "x-demo-key": "short" } });
-    expect(checkAccess(keyed, { ...ENV, DEMO_ACCESS_KEY: undefined }).ok).toBe(false);
-    expect(checkAccess(keyed, { ...ENV, DEMO_ACCESS_KEY: "short" }).ok).toBe(false);
-    expect(checkAccess(new Request("http://x", { headers: KEY_HEADERS }), ENV).ok).toBe(true);
-  });
-
-  it("limits wrong keys per address, so a guesser can't lock out the presenter", () => {
-    const from = (ip: string, key: string) =>
-      new Request("http://x", { headers: { "x-demo-key": key, "x-forwarded-for": ip } });
-    for (let i = 0; i < 10; i++) expect(checkAccess(from("203.0.113.9", `guess-${i}`), ENV)).toMatchObject({ httpStatus: 403 });
-    expect(checkAccess(from("203.0.113.9", ACCESS_KEY), ENV)).toMatchObject({ ok: false, httpStatus: 429 });
-    expect(checkAccess(from("198.51.100.4", ACCESS_KEY), ENV).ok).toBe(true);
-  });
-
   it("refuses when credentials are not configured", async () => {
-    const response = await handleAnalyze(post(), { DEMO_ACCESS_KEY: ACCESS_KEY });
+    const response = await handleAnalyze(post(), {});
     expect(response.status).toBe(503);
     expect((await response.json()).analysis.status).toBe("not configured");
   });
@@ -187,7 +163,6 @@ describe("route handlers", () => {
     const fetchImpl = vi.fn(async () => json(doneJob()));
     expect((await handleJob(poll(), JOB_ID, ENV, { fetchImpl: fetchImpl as typeof fetch })).status).toBe(403);
     expect((await handleJob(poll(first.jobToken), "b2e4c7f1-3d9b-4e6a-b8c2-1f5d8e3a7b9c", ENV, { fetchImpl: fetchImpl as typeof fetch })).status).toBe(403);
-    expect((await handleJob(poll(first.jobToken, {}), JOB_ID, ENV, { fetchImpl: fetchImpl as typeof fetch })).status).toBe(403);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -225,12 +200,12 @@ describe("route handlers", () => {
 
   it("caps uploads per address and per server in a short window", async () => {
     const submit = vi.fn(() => json(queuedJob()));
-    const from = (ip: string) => post(audioForm(), { ...KEY_HEADERS, "x-forwarded-for": ip });
-    for (let i = 0; i < 8; i++) expect((await handleAnalyze(from("203.0.113.1"), ENV, fetchFor(submit))).status).toBe(200);
+    const from = (ip: string) => post(audioForm(), { "x-forwarded-for": ip });
+    for (let i = 0; i < 15; i++) expect((await handleAnalyze(from("203.0.113.1"), ENV, fetchFor(submit))).status).toBe(200);
     expect((await handleAnalyze(from("203.0.113.1"), ENV, fetchFor(submit))).status).toBe(429);
-    for (let i = 0; i < 16; i++) expect((await handleAnalyze(from(`198.51.100.${i}`), ENV, fetchFor(submit))).status).toBe(200);
+    for (let i = 0; i < 15; i++) expect((await handleAnalyze(from(`198.51.100.${i}`), ENV, fetchFor(submit))).status).toBe(200);
     expect((await handleAnalyze(from("192.0.2.1"), ENV, fetchFor(submit))).status).toBe(429);
-    expect(submit).toHaveBeenCalledTimes(24);
+    expect(submit).toHaveBeenCalledTimes(30);
   });
 
   it("validates job ids", async () => {
@@ -275,11 +250,9 @@ describe("browser client polling", () => {
 describe("status", () => {
   beforeEach(() => resetBudgets());
 
-  it("reports live only to callers with the access key when credentials are set", async () => {
-    const withKey = new Request("http://x", { headers: KEY_HEADERS });
-    expect(await handleStatus(new Request("http://x"), ENV).json()).toEqual({ live: false });
-    expect(await handleStatus(new Request("http://x", { headers: { "x-demo-key": "nope" } }), ENV).json()).toEqual({ live: false });
-    expect(await handleStatus(withKey, { DEMO_ACCESS_KEY: ACCESS_KEY }).json()).toEqual({ live: false });
-    expect(await handleStatus(withKey, ENV).json()).toEqual({ live: true });
+  it("reports live only when both credentials are set", async () => {
+    expect(await handleStatus({}).json()).toEqual({ live: false });
+    expect(await handleStatus({ AMPLIFIER_API_KEY: "key-test" }).json()).toEqual({ live: false });
+    expect(await handleStatus(ENV).json()).toEqual({ live: true });
   });
 });

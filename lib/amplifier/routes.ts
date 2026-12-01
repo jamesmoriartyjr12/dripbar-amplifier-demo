@@ -9,7 +9,6 @@ import {
   type AmplifierConfig,
 } from "./adapter";
 import {
-  checkAccess,
   clientId,
   JOB_TOKEN_HEADER,
   MAX_AUDIO_BYTES,
@@ -23,8 +22,8 @@ import { interpretJob } from "./interpret";
 
 type Env = Record<string, string | undefined>;
 
-const SUBMIT_LIMIT = 24;
-const CLIENT_SUBMIT_LIMIT = 8;
+const SUBMIT_LIMIT = 30;
+const CLIENT_SUBMIT_LIMIT = 15;
 const POLL_LIMIT = 200;
 const BUDGET_WINDOW_MS = 15 * 60_000;
 /** Account-wide, counted from Amplifier's own job list so every server instance sees the same total. */
@@ -52,13 +51,7 @@ function fromError(error: unknown) {
   return failure(500, "adapter error", "Live analysis failed unexpectedly.");
 }
 
-function guard(
-  request: Request,
-  env: Env,
-): { config: AmplifierConfig; key: string } | Response {
-  const access = checkAccess(request, env);
-  if (!access.ok)
-    return failure(access.httpStatus, "access key required", access.message);
+function guard(env: Env): AmplifierConfig | Response {
   const config = readAmplifierConfig(env);
   if (!config)
     return failure(
@@ -66,7 +59,7 @@ function guard(
       "not configured",
       "Amplifier credentials are not configured on the server.",
     );
-  return { config, key: access.key };
+  return config;
 }
 
 /** Refuses when the account is near its credit floor or has hit the daily cap. Fails closed. */
@@ -128,9 +121,9 @@ export async function handleAnalyze(
   overrides: Partial<AmplifierConfig> = {},
   now = Date.now(),
 ) {
-  const guarded = guard(request, env);
+  const guarded = guard(env);
   if (guarded instanceof Response) return guarded;
-  const config = { ...guarded.config, ...overrides };
+  const config = { ...guarded, ...overrides };
 
   const audio = await readAudio(request);
   if (audio instanceof Response) return audio;
@@ -156,7 +149,7 @@ export async function handleAnalyze(
     const job = await submitVoiceAnalysis(config, audio);
     return Response.json({
       jobId: job.job_id,
-      jobToken: signJob(job.job_id, guarded.key),
+      jobToken: signJob(job.job_id, guarded.apiKey),
       analysis: interpretJob(job),
     });
   } catch (error) {
@@ -170,12 +163,16 @@ export async function handleJob(
   env: Env = process.env,
   overrides: Partial<AmplifierConfig> = {},
 ) {
-  const guarded = guard(request, env);
+  const guarded = guard(env);
   if (guarded instanceof Response) return guarded;
   if (!JOB_ID_PATTERN.test(jobId))
     return failure(400, "invalid job id", "That job id is not valid.");
   if (
-    !verifyJob(jobId, request.headers.get(JOB_TOKEN_HEADER) ?? "", guarded.key)
+    !verifyJob(
+      jobId,
+      request.headers.get(JOB_TOKEN_HEADER) ?? "",
+      guarded.apiKey,
+    )
   )
     return failure(403, "unknown job", "That job wasn't started by this demo.");
   if (!takeBudget("poll", POLL_LIMIT, BUDGET_WINDOW_MS)) {
@@ -183,16 +180,14 @@ export async function handleJob(
   }
 
   try {
-    const job = await getJob({ ...guarded.config, ...overrides }, jobId);
+    const job = await getJob({ ...guarded, ...overrides }, jobId);
     return Response.json({ jobId: job.job_id, analysis: interpretJob(job) });
   } catch (error) {
     return fromError(error);
   }
 }
 
-/** Live only for callers holding the access key, with credentials set; reveals nothing else. */
-export function handleStatus(request: Request, env: Env = process.env) {
-  return Response.json({
-    live: checkAccess(request, env).ok && readAmplifierConfig(env) !== null,
-  });
+/** Reveals only whether credentials are set. */
+export function handleStatus(env: Env = process.env) {
+  return Response.json({ live: readAmplifierConfig(env) !== null });
 }

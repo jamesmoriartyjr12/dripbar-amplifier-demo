@@ -36,9 +36,7 @@ export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
-export const ACCESS_KEY = "test-access-key-0123456789abcdef";
-export const ENV = { AMPLIFIER_ACCOUNT_ID: "acct-test", AMPLIFIER_API_KEY: "key-test", DEMO_ACCESS_KEY: ACCESS_KEY };
-export const KEY_HEADERS = { "x-demo-key": ACCESS_KEY };
+export const ENV = { AMPLIFIER_ACCOUNT_ID: "acct-test", AMPLIFIER_API_KEY: "key-test" };
 
 /**
  * A stand-in Amplifier: answers credits and the job list (for the account-wide caps) and the given

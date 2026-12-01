@@ -1,33 +1,17 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-type Env = Record<string, string | undefined>;
 
-export const ACCESS_KEY_HEADER = "x-demo-key";
 export const JOB_TOKEN_HEADER = "x-job-token";
 export const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 /** Multipart framing around the audio file; anything bigger is refused before it is read. */
 export const MAX_BODY_BYTES = MAX_AUDIO_BYTES + 64 * 1024;
-/** Shorter keys leave live mode off: a long random key can't be guessed even across many addresses. */
-export const MIN_ACCESS_KEY_LENGTH = 24;
-
-const FAILED_KEY_LIMIT = 10;
-const FAILED_KEY_WINDOW_MS = 15 * 60_000;
 const MAX_TRACKED_CLIENTS = 5000;
-
-export type AccessResult =
-  | { ok: true; key: string }
-  | { ok: false; httpStatus: number; message: string };
 
 function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
   return left.length === right.length && timingSafeEqual(left, right);
-}
-
-export function readAccessKey(env: Env = process.env): string | null {
-  const key = env.DEMO_ACCESS_KEY?.trim();
-  return key && key.length >= MIN_ACCESS_KEY_LENGTH ? key : null;
 }
 
 /** Best-effort caller identity for rate limiting; the hosting proxy sets the first forwarded address. */
@@ -39,55 +23,19 @@ export function clientId(request: Request): string {
   return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-/**
- * Live analysis spends Amplifier credits, so it needs the access key from the shared link (`#key=`).
- * Wrong keys count against the caller's own address only, so one visitor can't lock out the presenter.
- */
-export function checkAccess(
-  request: Request,
-  env: Env = process.env,
-  now = Date.now(),
-): AccessResult {
-  const key = readAccessKey(env);
-  if (!key) {
-    return {
-      ok: false,
-      httpStatus: 403,
-      message: `Live analysis needs DEMO_ACCESS_KEY (at least ${MIN_ACCESS_KEY_LENGTH} characters).`,
-    };
-  }
-  const provided = request.headers.get(ACCESS_KEY_HEADER) ?? "";
-  if (!provided) {
-    return {
-      ok: false,
-      httpStatus: 403,
-      message: "An access key is required for live analysis.",
-    };
-  }
-  const bucket = `failed-key:${clientId(request)}`;
-  if (budgetExhausted(bucket, FAILED_KEY_LIMIT, FAILED_KEY_WINDOW_MS, now)) {
-    return {
-      ok: false,
-      httpStatus: 429,
-      message: "Too many wrong access keys. Try again later.",
-    };
-  }
-  if (safeEqual(provided, key)) return { ok: true, key };
-  takeBudget(bucket, FAILED_KEY_LIMIT, FAILED_KEY_WINDOW_MS, now);
-  return {
-    ok: false,
-    httpStatus: 403,
-    message: "An access key is required for live analysis.",
-  };
-}
-
 /** Ties a job id to this server, so the job proxy only answers for jobs it started. */
-export function signJob(jobId: string, key: string): string {
-  return createHmac("sha256", key).update(`job:${jobId}`).digest("base64url");
+export function signJob(jobId: string, secret: string): string {
+  return createHmac("sha256", secret)
+    .update(`job:${jobId}`)
+    .digest("base64url");
 }
 
-export function verifyJob(jobId: string, token: string, key: string): boolean {
-  return token.length > 0 && safeEqual(token, signJob(jobId, key));
+export function verifyJob(
+  jobId: string,
+  token: string,
+  secret: string,
+): boolean {
+  return token.length > 0 && safeEqual(token, signJob(jobId, secret));
 }
 
 /**
@@ -149,18 +97,6 @@ export function takeBudget(
   if (current.count >= limit) return false;
   current.count += 1;
   return true;
-}
-
-function budgetExhausted(
-  bucket: string,
-  limit: number,
-  windowMs: number,
-  now: number,
-): boolean {
-  const current = windows.get(bucket);
-  return Boolean(
-    current && now - current.startedAt <= windowMs && current.count >= limit,
-  );
 }
 
 function pruneWindows(windowMs: number, now: number) {

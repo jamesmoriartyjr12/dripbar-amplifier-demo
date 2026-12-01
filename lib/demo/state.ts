@@ -44,8 +44,6 @@ export interface SafetyAnswers {
 export interface DemoState {
   scenario: Scenario;
   liveEnabled: boolean;
-  /** From the shared link's `#key=`; sent with live requests, never shown. */
-  accessKey: string;
   /** Nearest DRIPBaR (geolocation, ?loc=, or the default). Kept across restarts. */
   locationId: string;
   /** Distance to that location from the visitor's geolocation; null when pinned or unknown. */
@@ -107,7 +105,7 @@ const EMPTY_SAFETY: SafetyAnswers = {
   emergencySymptoms: null,
 };
 
-function journey(): Omit<DemoState, "scenario" | "liveEnabled" | "accessKey" | "locationId" | "distanceKm" | "firstName"> {
+function journey(): Omit<DemoState, "scenario" | "liveEnabled" | "locationId" | "distanceKm" | "firstName"> {
   return {
     step: "landing",
     slot: null,
@@ -127,7 +125,6 @@ export function initialState(): DemoState {
     ...journey(),
     scenario: "voice-fatigue",
     liveEnabled: false,
-    accessKey: "",
     locationId: DEFAULT_LOCATION.id,
     distanceKm: null,
     firstName: null,
@@ -188,7 +185,6 @@ export function routeSafety(safety: SafetyAnswers): SafetyRoute {
 export type Action =
   | { type: "setScenario"; scenario: Scenario }
   | { type: "setLiveEnabled"; enabled: boolean }
-  | { type: "setAccessKey"; key: string }
   | { type: "setLocation"; locationId: string; distanceKm?: number | null }
   | { type: "setName"; firstName: string | null }
   | { type: "startCheckIn" }
@@ -265,8 +261,6 @@ export function reducer(state: DemoState, action: Action): DemoState {
       return { ...state, ...journey(), scenario: action.scenario };
     case "setLiveEnabled":
       return { ...state, liveEnabled: action.enabled };
-    case "setAccessKey":
-      return { ...state, accessKey: action.key };
     case "setLocation": {
       const location = locationById(action.locationId);
       return location ? { ...state, locationId: location.id, distanceKm: action.distanceKm ?? null } : state;

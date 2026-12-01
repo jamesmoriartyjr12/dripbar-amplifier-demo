@@ -179,7 +179,6 @@ export function Capture({ state, dispatch }: Props) {
         audioRef.current = null;
         setPhase("thinking");
         const record = await analyzeLive(audio, {
-          accessKey: state.accessKey,
           signal: controller.signal,
         });
         finish(record);

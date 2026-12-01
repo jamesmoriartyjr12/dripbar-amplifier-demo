@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { handleStatus } from "@/lib/amplifier/routes";
 
-export async function GET(request: Request) {
+export async function GET() {
   await connection();
-  return handleStatus(request);
+  return handleStatus();
 }

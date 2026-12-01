@@ -5,7 +5,6 @@ export const POLL_INTERVAL_MS = 3000;
 export const MAX_WAIT_MS = 45_000;
 
 interface Options {
-  accessKey?: string;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -74,9 +73,6 @@ export async function analyzeLive(
   const doFetch = options.fetchImpl ?? fetch;
   const sleep = options.sleep ?? defaultSleep;
   const now = options.now ?? Date.now;
-  const headers: Record<string, string> = options.accessKey
-    ? { "x-demo-key": options.accessKey }
-    : {};
   const startedAt = now();
 
   try {
@@ -86,7 +82,6 @@ export async function analyzeLive(
     const submitted = await doFetch("/api/amplifier/analyze", {
       method: "POST",
       body: form,
-      headers,
       signal: options.signal,
     });
     const first = await readAnalysis(submitted);
@@ -116,7 +111,7 @@ export async function analyzeLive(
       const polled = await doFetch(
         `/api/amplifier/jobs/${encodeURIComponent(first.jobId)}`,
         {
-          headers: { ...headers, "x-job-token": first.jobToken ?? "" },
+          headers: { "x-job-token": first.jobToken ?? "" },
           signal: options.signal,
           cache: "no-store",
         },

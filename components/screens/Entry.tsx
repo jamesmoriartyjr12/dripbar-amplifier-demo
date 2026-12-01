@@ -221,7 +221,6 @@ export function Landing({ state, dispatch }: Props) {
 const SAFETY_QUESTIONS: {
   field: keyof SafetyAnswers;
   legend: string;
-  hint?: string;
 }[] = [
   { field: "keepsLiquidsDown", legend: "Can you keep liquids down?" },
   { field: "repeatedVomiting", legend: "Have you been vomiting repeatedly?" },
@@ -230,7 +229,6 @@ const SAFETY_QUESTIONS: {
     field: "emergencySymptoms",
     legend:
       "After drinking, is there any confusion, difficulty waking, seizures, or slow or irregular breathing?",
-    hint: "This applies to you or anyone you're with.",
   },
 ];
 
@@ -245,7 +243,6 @@ export function Safety({ state, dispatch }: Props) {
           <YesNo
             key={question.field}
             legend={question.legend}
-            hint={question.hint}
             value={state.safety[question.field]}
             onChange={(value) =>
               dispatch({ type: "setSafety", field: question.field, value })
@@ -262,9 +259,6 @@ export function Safety({ state, dispatch }: Props) {
         >
           Continue
         </button>
-        <p className="small" style={{ margin: 0, textAlign: "center" }}>
-          In this demo, your answers stay on this device.
-        </p>
       </div>
     </section>
   );

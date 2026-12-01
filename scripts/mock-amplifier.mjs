@@ -86,16 +86,20 @@ createServer(async (req, res) => {
           { name: "mood-disruption", label: "Mood Disruption", score: 0.02, level: "none", flagged: false },
         ],
         audio_quality: { issues, voice_percentage: 70.4, audio_clarity: 80.3 },
-        summary: {
-          description: {
-            vocal_features: [
-              { feature: "pitch_mean", label: "Average Pitch", value: 163.04, unit: "Hz", value_interpretation: "within range" },
-              { feature: "speech_rate", label: "Speech Rate", value: 4.4, unit: "syllables/s", value_interpretation: "within range" },
-              { feature: "pause_duration_mean", label: "Average Pause Duration", value: 0.79, unit: "s", value_interpretation: "slightly elevated" },
-              { feature: "voice_clarity_hnr", label: "Voice Clarity (HNR)", value: 8.92, unit: "dB", value_interpretation: "within range" },
-            ],
-          },
-        },
+        extended_metrics: [
+          { metric_id: "anxious-mood", label: "Anxious Mood", score_mean: 0.4454, score_std: 0.04, low_anchor: "tranquil", high_anchor: "panicked" },
+          { metric_id: "tension", label: "Tension", score_mean: 0.5061, score_std: 0.05, low_anchor: "peaceful", high_anchor: "wound up" },
+          { metric_id: "sleep-disturbance", label: "Sleep Disturbance", score_mean: 0.8174, score_std: 0.06, low_anchor: "rested", high_anchor: "sluggish" },
+          { metric_id: "fatigue", label: "Fatigue", score_mean: 0.7211, score_std: 0.05, low_anchor: "invigorated", high_anchor: "exhausted" },
+          { metric_id: "concentration", label: "Concentration", score_mean: 0.6934, score_std: 0.06, low_anchor: "focused", high_anchor: "inattentive" },
+          { metric_id: "psychomotor-state", label: "Psychomotor State", score_mean: 0.4032, score_std: 0.05, low_anchor: "calm", high_anchor: "frantic" },
+          { metric_id: "energy-level", label: "Energy Level", score_mean: 0.7159, score_std: 0.05, low_anchor: "exuberant", high_anchor: "spiritless" },
+          { metric_id: "motivation", label: "Motivation", score_mean: 0.7036, score_std: 0.06, low_anchor: "driven", high_anchor: "unmotivated" },
+          { metric_id: "burnout", label: "Burnout", score_mean: 0.7196, score_std: 0.05, low_anchor: "engaged", high_anchor: "burned out" },
+          { metric_id: "stress-resilience", label: "Stress Resilience", score_mean: 0.6513, score_std: 0.06, low_anchor: "resilient", high_anchor: "overwhelmed" },
+          { metric_id: "vad-valence", label: "Emotional Valence", score_mean: 0.3438, score_std: 0.08, low_anchor: "negative", high_anchor: "positive" },
+          { metric_id: "vad-arousal", label: "Arousal", score_mean: 0.2242, score_std: 0.04, low_anchor: "calm", high_anchor: "activated" },
+        ],
       },
     });
   }

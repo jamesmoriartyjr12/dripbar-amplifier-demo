@@ -14,12 +14,12 @@ export interface AmplifierSignal {
   score?: number;
 }
 
-export interface AmplifierVocalFeature {
-  feature: string;
+export interface AmplifierMetric {
+  metric_id: string;
   label: string;
-  value: number;
-  unit: string;
-  value_interpretation?: string;
+  score_mean: number;
+  low_anchor?: string;
+  high_anchor?: string;
 }
 
 export interface AmplifierJob {
@@ -38,44 +38,56 @@ export interface AmplifierJob {
       voice_percentage?: number;
       audio_clarity?: number;
     };
-    summary?: { description?: { vocal_features?: AmplifierVocalFeature[] } };
+    extended_metrics?: AmplifierMetric[];
   } | null;
 }
 
-export interface VoiceFeature {
+/** A wellness biomarker scored 0 to 100, where higher is better; `poor` and `good` are Amplifier's anchors. */
+export interface VoiceBiomarker {
   id: string;
   label: string;
   value: number;
-  unit: string;
-  reading: string;
+  poor: string;
+  good: string;
 }
 
-/** What the customer sees was measured: a few vocal features and the level of each demo sign. */
+/** What the customer sees was measured: wellness biomarkers and the level of each demo sign. */
 export interface VoiceMeasures {
   seconds: number | null;
   voicePercent: number | null;
-  features: VoiceFeature[];
+  biomarkers: VoiceBiomarker[];
   signs: { sign: SignSlug; level: SignalLevel }[];
   model: string | null;
 }
 
-/** The vocal features shown to the customer, in display order, with their short labels. */
-const SHOWN_FEATURES: Record<string, string> = {
-  pitch_mean: "Pitch",
-  speech_rate: "Speech rate",
-  pause_duration_mean: "Pauses",
-  voice_clarity_hnr: "Clarity",
+/**
+ * Amplifier's extended metrics shown to the customer, renamed so higher reads as better.
+ * `inverted` metrics score high on the poor anchor; their value is flipped. Arousal and dominance aren't shown.
+ */
+const BIOMARKERS: Record<string, { label: string; inverted: boolean }> = {
+  "energy-level": { label: "Energy", inverted: true },
+  fatigue: { label: "Vitality", inverted: true },
+  "sleep-disturbance": { label: "Rest", inverted: true },
+  motivation: { label: "Motivation", inverted: true },
+  "anxious-mood": { label: "Calm", inverted: true },
+  tension: { label: "Ease", inverted: true },
+  "stress-resilience": { label: "Resilience", inverted: true },
+  "vad-valence": { label: "Mood", inverted: false },
+  concentration: { label: "Focus", inverted: true },
+  "psychomotor-state": { label: "Composure", inverted: true },
+  burnout: { label: "Engagement", inverted: true },
 };
 
-const UNIT_LABELS: Record<string, string> = { "syllables/s": "syl/s" };
+const anchor = (value: unknown) =>
+  typeof value === "string" ? value.slice(0, 20) : "";
 
 const finite = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
 /**
  * The only shape that crosses from the server adapter to the browser.
- * Raw scores, narratives and most vocal features stay on the server; `measures` carries
- * the few measurements and sign levels shown on the results screen.
+ * Sign scores, narratives, vocal features and signs outside the demo stay on the server;
+ * `measures` carries the wellness biomarkers and sign levels shown on the results screen.
  * `sign` is the strongest of the demo's signs; `also` lists other signs flagged at "consider" or above.
  */
 export type VoiceAnalysis =
@@ -162,19 +174,20 @@ function readMeasures(
   job: AmplifierJob,
   ranked: (AmplifierSignal & { name: SignSlug })[],
 ): VoiceMeasures {
-  const features = Object.entries(SHOWN_FEATURES).flatMap(([id, label]) => {
-    const raw = job.result?.summary?.description?.vocal_features?.find(
-      (feature) => feature.feature === id,
+  const biomarkers = Object.entries(BIOMARKERS).flatMap(([id, shown]) => {
+    const raw = job.result?.extended_metrics?.find(
+      (metric) => metric.metric_id === id,
     );
-    const value = finite(raw?.value);
-    if (!raw || value === null) return [];
+    const mean = finite(raw?.score_mean);
+    if (!raw || mean === null) return [];
+    const wellness = shown.inverted ? 1 - mean : mean;
     return [
       {
         id,
-        label,
-        value,
-        unit: UNIT_LABELS[raw.unit] ?? String(raw.unit ?? "").slice(0, 12),
-        reading: String(raw.value_interpretation ?? "").slice(0, 24),
+        label: shown.label,
+        value: Math.round(Math.min(1, Math.max(0, wellness)) * 100),
+        poor: anchor(shown.inverted ? raw.high_anchor : raw.low_anchor),
+        good: anchor(shown.inverted ? raw.low_anchor : raw.high_anchor),
       },
     ];
   });
@@ -185,7 +198,7 @@ function readMeasures(
   return {
     seconds: finite(job.audio_duration_seconds),
     voicePercent: finite(job.result?.audio_quality?.voice_percentage),
-    features,
+    biomarkers,
     signs: ranked.map((signal) => ({ sign: signal.name, level: signal.level })),
     model: model || null,
   };

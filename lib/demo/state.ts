@@ -167,11 +167,18 @@ function sampleMeasures(sign: SignSlug): VoiceMeasures {
   return {
     seconds: 21.9,
     voicePercent: 72,
-    features: [
-      { id: "pitch_mean", label: "Pitch", value: 168, unit: "Hz", reading: "within range" },
-      { id: "speech_rate", label: "Speech rate", value: 3.9, unit: "syl/s", reading: "within range" },
-      { id: "pause_duration_mean", label: "Pauses", value: 0.71, unit: "s", reading: "slightly elevated" },
-      { id: "voice_clarity_hnr", label: "Clarity", value: 8.6, unit: "dB", reading: "within range" },
+    biomarkers: [
+      { id: "energy-level", label: "Energy", value: 38, poor: "spiritless", good: "exuberant" },
+      { id: "fatigue", label: "Vitality", value: 34, poor: "exhausted", good: "invigorated" },
+      { id: "sleep-disturbance", label: "Rest", value: 41, poor: "sluggish", good: "rested" },
+      { id: "motivation", label: "Motivation", value: 52, poor: "unmotivated", good: "driven" },
+      { id: "anxious-mood", label: "Calm", value: 63, poor: "panicked", good: "tranquil" },
+      { id: "tension", label: "Ease", value: 58, poor: "wound up", good: "peaceful" },
+      { id: "stress-resilience", label: "Resilience", value: 55, poor: "overwhelmed", good: "resilient" },
+      { id: "vad-valence", label: "Mood", value: 61, poor: "negative", good: "positive" },
+      { id: "concentration", label: "Focus", value: 49, poor: "inattentive", good: "focused" },
+      { id: "psychomotor-state", label: "Composure", value: 66, poor: "frantic", good: "calm" },
+      { id: "burnout", label: "Engagement", value: 47, poor: "burned out", good: "engaged" },
     ],
     signs: [{ sign, level: "consider" }, ...others.map((slug, index) => ({ sign: slug, level: (index === 0 ? "low" : "none") as SignalLevel }))],
     model: null,

@@ -31,7 +31,7 @@ describe("interpretJob", () => {
     expect(analysis).toMatchObject({ kind: "signal", sign: "fatigue", level: "none", also: [] });
   });
 
-  it("passes on a few measurements and sign levels, but not narratives or raw scores", () => {
+  it("passes on wellness biomarkers and sign levels, but not narratives, vocal features or sign scores", () => {
     const analysis = interpretJob({
       job_id: JOB_ID,
       status: "done",
@@ -45,17 +45,13 @@ describe("interpretJob", () => {
           { name: "elevated-blood-pressure", label: "BP", level: "low", score: 0.47 },
         ],
         audio_quality: { issues: [], voice_percentage: 70.4, audio_clarity: 80.3 },
-        summary: {
-          description: {
-            vocal_features: [
-              { feature: "pitch_mean", label: "Average Pitch", value: 163.04, unit: "Hz", value_interpretation: "within range" },
-              { feature: "speech_rate", label: "Speech Rate", value: 4.4, unit: "syllables/s", value_interpretation: "within range" },
-              { feature: "voice_jitter", label: "Jitter", value: 0.01, unit: "%", value_interpretation: "reduced" },
-            ],
-            summary: "A narrative that names conditions.",
-          } as never,
-        },
-      },
+        extended_metrics: [
+          { metric_id: "energy-level", label: "Energy Level", score_mean: 0.7159, low_anchor: "exuberant", high_anchor: "spiritless" },
+          { metric_id: "vad-valence", label: "Emotional Valence", score_mean: 0.3438, low_anchor: "negative", high_anchor: "positive" },
+          { metric_id: "vad-arousal", label: "Arousal", score_mean: 0.2242, low_anchor: "calm", high_anchor: "activated" },
+        ],
+        summary: { description: { summary: "A narrative that names conditions.", vocal_features: [{ feature: "pitch_mean" }] } },
+      } as never,
     });
     expect(analysis).toMatchObject({
       kind: "signal",
@@ -64,9 +60,9 @@ describe("interpretJob", () => {
         seconds: 21.9,
         voicePercent: 70.4,
         model: "pulse 2.1.0",
-        features: [
-          { id: "pitch_mean", label: "Pitch", value: 163.04, unit: "Hz", reading: "within range" },
-          { id: "speech_rate", label: "Speech rate", value: 4.4, unit: "syl/s", reading: "within range" },
+        biomarkers: [
+          { id: "energy-level", label: "Energy", value: 28, poor: "spiritless", good: "exuberant" },
+          { id: "vad-valence", label: "Mood", value: 34, poor: "negative", good: "positive" },
         ],
         signs: [
           { sign: "fatigue", level: "moderate" },
@@ -75,9 +71,7 @@ describe("interpretJob", () => {
       },
     });
     const text = JSON.stringify(analysis);
-    expect(text).not.toContain("score");
-    expect(text).not.toContain("narrative");
-    expect(text).not.toContain("blood");
+    for (const hidden of ["score", "narrative", "blood", "pitch", "Arousal"]) expect(text).not.toContain(hidden);
   });
 
   it("still reads a single-sign job", () => {

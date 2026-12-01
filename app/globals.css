@@ -1632,6 +1632,113 @@ a {
   margin: 0;
 }
 
+.voice-result .voice-tag {
+  display: inline-flex;
+  margin-top: 14px;
+}
+
+.cursor-line {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.cursor-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--violet);
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.listen-checks {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  max-width: 320px;
+  min-height: 76px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 8px;
+}
+
+.listen-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: var(--shadow-soft), inset 0 0 0 1px var(--line);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: background 240ms ease, color 240ms ease;
+}
+
+.listen-check-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+
+.listen-check-icon i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--violet);
+  animation: dot 1.2s ease-in-out infinite;
+}
+
+.listen-check[data-done] {
+  color: var(--ink);
+  background: #fff;
+}
+
+.listen-check[data-done] .listen-check-icon {
+  background: var(--violet);
+  color: #fff;
+}
+
+.listen-check-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.voice-disclosure {
+  max-width: 300px;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--faint);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-caret,
+  .listen-check-icon i {
+    animation: none;
+  }
+}
+
 .voice-result p.typed-line {
   display: block;
   margin-top: 12px;

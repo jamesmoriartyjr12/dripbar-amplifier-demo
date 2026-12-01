@@ -239,14 +239,12 @@ describe("standard path", () => {
     expect(run(SAFE_ANSWERS, typed).step).toBe("questions");
   });
 
-  it("tapping I'm feeling opens the recording directly; live mode asks for consent first", () => {
+  it("tapping I'm feeling opens the recording directly, in demo and live mode", () => {
     expect(run([{ type: "startCheckIn" }])).toMatchObject({ step: "capture", captureMode: "mic" });
     expect(reducer(run([{ type: "startCheckIn" }]), { type: "back" }).step).toBe("landing");
     const enabled = run([{ type: "setLiveEnabled", enabled: true }, { type: "startCheckIn" }]);
-    expect(enabled.step).toBe("consent");
-    expect(reducer(enabled, { type: "consentGiven" })).toMatchObject({ step: "capture", captureMode: "live" });
+    expect(enabled).toMatchObject({ step: "capture", captureMode: "live" });
     expect(reducer(enabled, { type: "back" }).step).toBe("landing");
-    expect(run([{ type: "consentGiven" }]).step).toBe("landing");
   });
 });
 

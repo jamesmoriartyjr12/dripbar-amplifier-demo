@@ -20,7 +20,7 @@ import {
 } from "./orbs";
 import { Cart } from "./Cart";
 import { EmergencyStop, Landing, MedicalStop, Safety } from "./screens/Entry";
-import { Capture, Consent } from "./screens/Voice";
+import { Capture } from "./screens/Voice";
 import { Booked, Booking, Questions, Recommended } from "./screens/Results";
 
 /**
@@ -106,9 +106,6 @@ export function DemoApp() {
       break;
     case "medical":
       screen = <MedicalStop {...props} />;
-      break;
-    case "consent":
-      screen = <Consent {...props} />;
       break;
     case "capture":
       screen = <Capture {...props} />;

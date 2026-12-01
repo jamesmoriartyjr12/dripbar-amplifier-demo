@@ -18,7 +18,6 @@ export type Step =
   | "safety"
   | "emergency"
   | "medical"
-  | "consent"
   | "capture"
   | "questions"
   | "recommended"
@@ -196,7 +195,6 @@ export type Action =
   | { type: "setSafety"; field: keyof SafetyAnswers; value: boolean }
   | { type: "submitSafety" }
   | { type: "startSample" }
-  | { type: "consentGiven" }
   | { type: "typeInstead" }
   | { type: "voiceResult"; record: VoiceRecord }
   | { type: "answer"; question: QuestionId; value: boolean }
@@ -231,7 +229,6 @@ export function questionsComplete(state: DemoState): boolean {
 }
 
 const BACK: Partial<Record<Step, Step>> = {
-  consent: "landing",
   capture: "landing",
   questions: "safety",
   recommended: "questions",
@@ -245,14 +242,15 @@ function stillRecommended(state: DemoState, product: ProductId | null): ProductI
 }
 
 /**
- * Tapping "I'm feeling…" is the customer choosing to talk, so demo mode opens the recording straight away
- * (the browser still asks for the microphone). Live mode sends audio to Amplifier, so it asks first.
+ * Tapping "I'm feeling…" is the customer choosing to talk, so the recording opens straight away
+ * (the browser still asks for the microphone). In live mode the recording screen says the audio goes to
+ * Amplifier, and nothing is uploaded until the recording stops, so closing it first sends nothing.
  * The safety check follows the voice step, before any questions or recommendations.
  */
 function startVoice(state: DemoState): DemoState {
   if (state.scenario === "typed") return { ...state, step: "safety" };
   const fresh = { ...state, typedInstead: false, voice: null };
-  return state.liveEnabled ? { ...fresh, step: "consent" } : { ...fresh, captureMode: "mic", step: "capture" };
+  return { ...fresh, captureMode: state.liveEnabled ? "live" : "mic", step: "capture" };
 }
 
 const clearedAnswers = (state: DemoState) => ({ ...state.answers, questions: {} });
@@ -294,10 +292,6 @@ export function reducer(state: DemoState, action: Action): DemoState {
     }
     case "startSample":
       return { ...state, captureMode: "sample", typedInstead: false, voice: null, step: "capture" };
-    case "consentGiven":
-      return state.step === "consent"
-        ? { ...state, captureMode: state.liveEnabled ? "live" : "mic", step: "capture" }
-        : state;
     case "typeInstead":
       return { ...state, typedInstead: true, voice: null, step: "safety", answers: clearedAnswers(state) };
     case "voiceResult":

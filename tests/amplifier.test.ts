@@ -108,6 +108,21 @@ describe("adapter", () => {
     expect(error).toBeInstanceOf(AmplifierError);
     expect(error.status).toBe("request timeout");
   });
+
+  it("strips line breaks and invisible characters pasted into the credentials", () => {
+    const config = readAmplifierConfig({ AMPLIFIER_ACCOUNT_ID: " acct_A\u200b\n", AMPLIFIER_API_KEY: "mak_1 2\r\n" });
+    expect(config).toMatchObject({ accountId: "acct_A", apiKey: "mak_12" });
+    expect(readAmplifierConfig({ AMPLIFIER_ACCOUNT_ID: "\u200b", AMPLIFIER_API_KEY: "k" })).toBeNull();
+  });
+
+  it("names the network failure without echoing its message", async () => {
+    const fetchImpl = async () => {
+      throw new TypeError("fetch failed: mak_secret", { cause: { code: "ENOTFOUND" } });
+    };
+    const error = await getJob({ ...config, fetchImpl: fetchImpl as typeof fetch }, JOB_ID).catch((e) => e);
+    expect(error.status).toBe("network error (ENOTFOUND)");
+    expect(JSON.stringify([error.status, error.message])).not.toContain("mak_secret");
+  });
 });
 
 describe("route handlers", () => {

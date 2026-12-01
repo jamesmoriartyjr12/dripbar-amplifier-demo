@@ -15,11 +15,28 @@ export interface AmplifierConfig {
 
 type Env = Record<string, string | undefined>;
 
+/**
+ * Pasted credentials can carry line breaks, spaces or invisible characters, and any of those makes fetch
+ * reject the header before a request is sent. Amplifier ids and keys are plain printable ASCII.
+ */
+function headerSafe(value: string | undefined): string {
+  return (value ?? "").replace(/[^\x21-\x7e]/g, "");
+}
+
+/** A short reason such as ENOTFOUND for the presenter; never the message, which can quote header values. */
+function networkReason(error: unknown): string {
+  const cause = (error as { cause?: { code?: unknown } } | null)?.cause;
+  const code = typeof cause?.code === "string" ? cause.code : null;
+  const name = error instanceof Error ? error.name : null;
+  const reason = code ?? name ?? "unknown";
+  return /^[A-Za-z_]{1,40}$/.test(reason) ? reason : "unknown";
+}
+
 export function readAmplifierConfig(
   env: Env = process.env,
 ): AmplifierConfig | null {
-  const accountId = env.AMPLIFIER_ACCOUNT_ID?.trim();
-  const apiKey = env.AMPLIFIER_API_KEY?.trim();
+  const accountId = headerSafe(env.AMPLIFIER_ACCOUNT_ID);
+  const apiKey = headerSafe(env.AMPLIFIER_API_KEY);
   if (!accountId || !apiKey) return null;
   return {
     accountId,
@@ -66,7 +83,7 @@ async function call(
       error instanceof Error &&
       (error.name === "TimeoutError" || error.name === "AbortError");
     throw new AmplifierError(
-      timedOut ? "request timeout" : "network error",
+      timedOut ? "request timeout" : `network error (${networkReason(error)})`,
       timedOut
         ? "Amplifier did not respond in time."
         : "Could not reach Amplifier.",

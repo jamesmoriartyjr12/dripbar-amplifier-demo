@@ -130,10 +130,10 @@ export function Landing({ state, dispatch }: Props) {
             <button
               type="button"
               className="notify-book"
-              aria-label={`Book a drip at ${location.name}`}
+              aria-label={`Get an IV at ${location.name}`}
               onClick={() => dispatch({ type: "bookFromLanding" })}
             >
-              Book a drip
+              Get an IV
             </button>
           </div>
         </div>

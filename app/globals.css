@@ -402,13 +402,16 @@ a {
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: #fff;
+  background: linear-gradient(var(--ink), var(--ink)) left / 0% 100% no-repeat #fff;
   color: var(--ink);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 0 0 2px var(--ink);
+  transition:
+    background-size 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease 60ms;
 }
 
 @media (max-width: 359px) {
@@ -422,8 +425,17 @@ a {
   }
 }
 
-.notify-book:hover {
-  background: #f3f4f7;
+.notify-book:hover,
+.notify-book:focus-visible,
+.notify-book:active {
+  background-size: 100% 100%;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notify-book {
+    transition: none;
+  }
 }
 
 

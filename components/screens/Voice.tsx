@@ -17,14 +17,12 @@ import {
 import {
   sampleVoiceRecord,
   scenarioInfo,
-  voiceSentence,
   type Action,
   type DemoState,
   type VoiceRecord,
 } from "@/lib/demo/state";
 import { CursorLine } from "../CursorLine";
 import { ListeningChecks, checksDone, currentCheck } from "../ListeningChecks";
-import { TypedParagraph } from "../TypedParagraph";
 import { VoiceOrb } from "../VoiceOrb";
 import { Close } from "../ui";
 
@@ -33,7 +31,7 @@ interface Props {
   dispatch: Dispatch<Action>;
 }
 
-type Phase = "listening" | "thinking" | "done";
+type Phase = "listening" | "thinking";
 
 function formatClock(seconds: number) {
   const whole = Math.min(99, Math.floor(seconds));
@@ -68,7 +66,6 @@ export function Capture({ state, dispatch }: Props) {
   const [level, setLevel] = useState(0);
   const [voiced, setVoiced] = useState(0);
   const [micSource, setMicSource] = useState<MicSource>("pending");
-  const [result, setResult] = useState<VoiceRecord | null>(null);
   const [thinkingStep, setThinkingStep] = useState(0);
   const recordingRef = useRef<Recording | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
@@ -96,8 +93,7 @@ export function Capture({ state, dispatch }: Props) {
     const controller = new AbortController();
     const finish = (record: VoiceRecord) => {
       if (cancelled) return;
-      setResult(record);
-      setPhase("done");
+      dispatch({ type: "voiceResult", record });
     };
     const pushLevel = (value: number) => {
       setLevel(value);
@@ -246,19 +242,10 @@ export function Capture({ state, dispatch }: Props) {
     mode === "mic"
       ? recording
       : live && recording && elapsed >= LIVE_MIN_SECONDS;
-  const tag = live
-    ? "Live analysis"
-    : mode === "sample"
-      ? "Demo sample · simulated"
-      : micSource === "simulated"
-        ? "Simulated recording · no microphone"
-        : "Your microphone · result simulated";
-
   const heard = phase !== "listening" && mode === "sample" ? transcript : null;
   /** Only the sample's transcript writes itself in up top; otherwise the screen is the orb and its checks. */
   const showTop =
     mode === "sample" && (phase !== "listening" || shownWords > 0);
-  const sentence = result ? voiceSentence(result) : null;
   const stopLabel = canStop
     ? "Stop recording"
     : live
@@ -284,11 +271,9 @@ export function Capture({ state, dispatch }: Props) {
       aria-labelledby="capture-title"
     >
       <div className="voice-glow" />
-      {phase === "done" ? null : (
-        <h1 id="capture-title" className="sr-only">
-          {phase === "listening" ? "Listening" : "Analyzing your voice"}
-        </h1>
-      )}
+      <h1 id="capture-title" className="sr-only">
+        {phase === "listening" ? "Listening" : "Analyzing your voice"}
+      </h1>
       <div className="voice-top">
         {showTop ? (
           <p className={`transcript${heard ? " heard" : ""}`} aria-live="off">
@@ -315,74 +300,44 @@ export function Capture({ state, dispatch }: Props) {
           <Close />
         </button>
       </div>
-      {phase === "done" && sentence ? (
-        <div className="voice-result" role="status">
-          <TypedParagraph
-            id="capture-title"
-            greeting={sentence}
-            rest={
-              result?.kind === "signal"
-                ? "I matched a few drips to what I heard."
-                : "A few quick questions will fill in the rest."
-            }
-          />
-          <span className={`label-tag voice-tag${live ? " live" : ""}`}>
-            {tag}
-          </span>
-        </div>
-      ) : null}
-
-      {phase === "done" && result ? (
-        <div className="voice-dock">
-          <VoiceOrb state="idle" />
+      <div className="voice-dock">
+        <CursorLine text={line} />
+        {phase === "listening" && mode !== "sample" ? (
           <button
             type="button"
-            className="btn btn-primary btn-block"
-            onClick={() => dispatch({ type: "voiceResult", record: result })}
+            className="orb-stop"
+            disabled={!canStop}
+            aria-label={stopLabel}
+            onClick={() => stopRef.current?.()}
           >
-            {result.kind === "signal" ? "See my matches" : "Continue"}
+            <VoiceOrb state="listening" level={level} />
           </button>
-        </div>
-      ) : (
-        <div className="voice-dock">
-          <CursorLine text={line} />
-          {phase === "listening" && mode !== "sample" ? (
-            <button
-              type="button"
-              className="orb-stop"
-              disabled={!canStop}
-              aria-label={stopLabel}
-              onClick={() => stopRef.current?.()}
-            >
-              <VoiceOrb state="listening" level={level} />
-            </button>
-          ) : (
-            <VoiceOrb
-              state={phase === "listening" ? "listening" : "thinking"}
-              level={phase === "listening" ? level : 0}
-            />
-          )}
-          <span
-            className="timer"
-            aria-label={`${Math.floor(elapsed)} of ${clipSeconds} seconds`}
-          >
-            {phase === "listening"
-              ? `${formatClock(elapsed)} / ${formatClock(clipSeconds)}`
-              : mode === "mic"
-                ? `${formatClock(elapsed)} recorded · audio discarded`
-                : `${formatClock(live ? elapsed : clipSeconds)} recorded`}
-          </span>
-          {micSource !== "pending" || mode === "sample" ? (
-            <ListeningChecks voiced={voiced} stopped={phase !== "listening"} />
-          ) : null}
-          {live && phase === "listening" ? (
-            <p className="voice-disclosure">
-              Your recording goes to Amplifier Health for a voice check when you
-              stop. It isn&apos;t a diagnosis.
-            </p>
-          ) : null}
-        </div>
-      )}
+        ) : (
+          <VoiceOrb
+            state={phase === "listening" ? "listening" : "thinking"}
+            level={phase === "listening" ? level : 0}
+          />
+        )}
+        <span
+          className="timer"
+          aria-label={`${Math.floor(elapsed)} of ${clipSeconds} seconds`}
+        >
+          {phase === "listening"
+            ? `${formatClock(elapsed)} / ${formatClock(clipSeconds)}`
+            : mode === "mic"
+              ? `${formatClock(elapsed)} recorded · audio discarded`
+              : `${formatClock(live ? elapsed : clipSeconds)} recorded`}
+        </span>
+        {micSource !== "pending" || mode === "sample" ? (
+          <ListeningChecks voiced={voiced} stopped={phase !== "listening"} />
+        ) : null}
+        {live && phase === "listening" ? (
+          <p className="voice-disclosure">
+            Your recording goes to Amplifier Health for a voice check when you
+            stop. It isn&apos;t a diagnosis.
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }

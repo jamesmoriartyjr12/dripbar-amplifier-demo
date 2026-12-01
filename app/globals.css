@@ -1890,6 +1890,27 @@ a {
   font-size: 0.92rem;
 }
 
+.results-voice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.results-voice-line {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.results-voice-line:focus {
+  outline: none;
+}
+
 .query-pill span {
   overflow: hidden;
   text-overflow: ellipsis;

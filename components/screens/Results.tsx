@@ -13,6 +13,7 @@ import {
   promotedQuestion,
   questionOrder,
   questionsComplete,
+  voiceSentence,
   type Action,
   type DemoState,
 } from "@/lib/demo/state";
@@ -242,6 +243,7 @@ export function Recommended({ state, dispatch }: Props) {
   const opener = useRef<HTMLElement | null>(null);
   const concerns = confirmedConcerns(state);
   const top = drips[0];
+  const voice = state.voice?.kind === "signal" ? state.voice : null;
   const openSheet = (rec: Recommendation) => {
     opener.current = document.activeElement as HTMLElement | null;
     setOpen(rec);
@@ -253,19 +255,36 @@ export function Recommended({ state, dispatch }: Props) {
   return (
     <section className="screen results">
       <ScreenHead onBack={() => dispatch({ type: "back" })} />
-      <p className="query-pill">
-        <Search />
-        <span>{concerns.length ? `Help with ${concernLine(concerns)}` : "Help me feel better today"}</span>
-      </p>
+      {voice ? (
+        <div className="results-voice" role="status">
+          <Heading className="results-voice-line">{voiceSentence(voice)}</Heading>
+          <span className={`label-tag${voice.source === "live" ? " live" : ""}`}>
+            {voice.source === "live" ? "Live analysis" : "Demo sample · simulated"}
+          </span>
+        </div>
+      ) : (
+        <p className="query-pill">
+          <Search />
+          <span>{concerns.length ? `Help with ${concernLine(concerns)}` : "Help me feel better today"}</span>
+        </p>
+      )}
 
       <div className="sheet">
         <span className="sheet-handle" aria-hidden="true" />
         <div className="shelf shelf-lead">
           <div className="shelf-head">
             <div>
-              <Heading className="shelf-title">Recommended for you</Heading>
+              {voice ? (
+                <h2 className="shelf-title">Recommended for you</h2>
+              ) : (
+                <Heading className="shelf-title">Recommended for you</Heading>
+              )}
               <p className="shelf-desc">
-                {concerns.length ? `Picked for your ${concernLine(concerns)}. ` : "Picked from your answers. "}
+                {voice
+                  ? "Matched to what I heard. "
+                  : concerns.length
+                    ? `Picked for your ${concernLine(concerns)}. `
+                    : "Picked from your answers. "}
                 A clinician confirms at your visit.
               </p>
             </div>

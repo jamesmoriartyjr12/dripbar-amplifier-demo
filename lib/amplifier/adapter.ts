@@ -19,8 +19,18 @@ type Env = Record<string, string | undefined>;
  * Pasted credentials can carry line breaks, spaces or invisible characters, and any of those makes fetch
  * reject the header before a request is sent. Amplifier ids and keys are plain printable ASCII.
  */
-function headerSafe(value: string | undefined): string {
-  return (value ?? "").replace(/[^\x21-\x7e]/g, "");
+function headerSafe(name: string, value: string | undefined): string {
+  return (value ?? "")
+    .replace(/[^\x21-\x7e]/g, "")
+    .replace(new RegExp(`^(export)?${name}=`), "")
+    .replace(/^(["'])(.*)\1$/, "$2");
+}
+
+/** Length and expected prefix only, so a rejected key can be told apart without revealing it. */
+function credentialShape(config: AmplifierConfig): string {
+  const shape = (value: string, prefix: string) =>
+    `${value.startsWith(prefix) ? prefix : "no " + prefix}, ${value.length} chars`;
+  return `account id ${shape(config.accountId, "acct_")}; key ${shape(config.apiKey, "mak_")}`;
 }
 
 /** A short reason such as ENOTFOUND for the presenter; never the message, which can quote header values. */
@@ -35,8 +45,11 @@ function networkReason(error: unknown): string {
 export function readAmplifierConfig(
   env: Env = process.env,
 ): AmplifierConfig | null {
-  const accountId = headerSafe(env.AMPLIFIER_ACCOUNT_ID);
-  const apiKey = headerSafe(env.AMPLIFIER_API_KEY);
+  const accountId = headerSafe(
+    "AMPLIFIER_ACCOUNT_ID",
+    env.AMPLIFIER_ACCOUNT_ID,
+  );
+  const apiKey = headerSafe("AMPLIFIER_API_KEY", env.AMPLIFIER_API_KEY);
   if (!accountId || !apiKey) return null;
   return {
     accountId,
@@ -99,7 +112,9 @@ async function call(
         ? err.message
         : `Amplifier returned HTTP ${response.status}.`;
     throw new AmplifierError(
-      `HTTP ${response.status} ${code}`,
+      response.status === 401
+        ? `HTTP 401 ${code} (${credentialShape(config)})`
+        : `HTTP ${response.status} ${code}`,
       message,
       response.status,
     );

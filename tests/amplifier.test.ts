@@ -94,7 +94,7 @@ describe("adapter", () => {
   it("maps bad credentials to an error carrying the HTTP status and code", async () => {
     const fetchImpl = async () => json({ code: "UNAUTHORIZED", message: "Invalid key", status: 401 }, 401);
     await expect(getJob({ ...config, fetchImpl }, JOB_ID)).rejects.toMatchObject({
-      status: "HTTP 401 UNAUTHORIZED",
+      status: expect.stringMatching(/^HTTP 401 UNAUTHORIZED \(account id /),
       httpStatus: 401,
     });
   });
@@ -113,6 +113,17 @@ describe("adapter", () => {
     const config = readAmplifierConfig({ AMPLIFIER_ACCOUNT_ID: " acct_A\u200b\n", AMPLIFIER_API_KEY: "mak_1 2\r\n" });
     expect(config).toMatchObject({ accountId: "acct_A", apiKey: "mak_12" });
     expect(readAmplifierConfig({ AMPLIFIER_ACCOUNT_ID: "\u200b", AMPLIFIER_API_KEY: "k" })).toBeNull();
+    expect(
+      readAmplifierConfig({ AMPLIFIER_ACCOUNT_ID: "AMPLIFIER_ACCOUNT_ID=acct_A", AMPLIFIER_API_KEY: '"mak_12"' }),
+    ).toMatchObject({ accountId: "acct_A", apiKey: "mak_12" });
+  });
+
+  it("describes rejected credentials by shape only", async () => {
+    const fetchImpl = async () => json({ code: "UNAUTHORIZED", message: "Invalid account ID or API key" }, 401);
+    const secretConfig = { ...config, accountId: "acct_secret", apiKey: "mak_topsecret", fetchImpl: fetchImpl as typeof fetch };
+    const error = await getJob(secretConfig, JOB_ID).catch((e) => e);
+    expect(error.status).toBe("HTTP 401 UNAUTHORIZED (account id acct_, 11 chars; key mak_, 13 chars)");
+    expect(error.status).not.toContain("secret");
   });
 
   it("names the network failure without echoing its message", async () => {
@@ -186,7 +197,7 @@ describe("route handlers", () => {
       fetchImpl: (async () => json({ code: "UNAUTHORIZED", message: "bad" }, 401)) as typeof fetch,
     });
     expect(response.status).toBe(401);
-    expect((await response.json()).analysis.status).toBe("HTTP 401 UNAUTHORIZED");
+    expect((await response.json()).analysis.status).toMatch(/^HTTP 401 UNAUTHORIZED \(/);
   });
 
   it("enforces the account-wide daily cap and credit floor from Amplifier's own records", async () => {

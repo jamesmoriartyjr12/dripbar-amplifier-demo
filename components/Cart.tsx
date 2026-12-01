@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, type Dispatch } from "react";
-import { addOnById, productPrice } from "@/lib/demo/content";
+import { PRODUCTS, addOnById, productPrice } from "@/lib/demo/content";
 import { currentLocation, type Action, type DemoState } from "@/lib/demo/state";
 import { Close } from "./ui";
 
@@ -30,7 +30,7 @@ const Bag = () => (
   </svg>
 );
 
-/** Bag icon with the add-on count; hidden while empty, pops in with the first add-on. */
+/** Bag icon with the item count; hidden while empty, pops in with the first item. */
 export function CartButton({
   count,
   onOpen,
@@ -71,10 +71,15 @@ export function Cart({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const location = currentLocation(state);
-  const items = state.addOns.map(addOnById);
+  const items = [
+    ...(state.interest
+      ? [{ ...PRODUCTS[state.interest], remove: { type: "setInterest", product: null } as Action }]
+      : []),
+    ...state.addOns.map((id) => ({ ...addOnById(id), remove: { type: "toggleAddOn", addOn: id } as Action })),
+  ];
   const count = items.length;
   const total = items.reduce(
-    (sum, item) => sum + location.prices[item.priceKey],
+    (sum, item) => sum + (item.priceKey ? location.prices[item.priceKey] : 0),
     0,
   );
   const hidden = HIDDEN_ON.includes(state.step);
@@ -123,7 +128,7 @@ export function Cart({
           </h2>
           {count === 0 ? (
             <p className="sheet-blurb">
-              Nothing added yet. Tap + on a shot to add it.
+              Nothing added yet. Tap + on a drip or shot to add it.
             </p>
           ) : (
             <>
@@ -146,9 +151,7 @@ export function Cart({
                       type="button"
                       className="cart-remove"
                       aria-label={`Remove ${item.name}`}
-                      onClick={() =>
-                        dispatch({ type: "toggleAddOn", addOn: item.id })
-                      }
+                      onClick={() => dispatch(item.remove)}
                     >
                       <Close />
                     </button>
@@ -156,11 +159,11 @@ export function Cart({
                 ))}
               </ul>
               <p className="cart-total">
-                <span>Add-ons total</span>
+                <span>Estimated total</span>
                 <strong>${total}</strong>
               </p>
               <p className="small" style={{ margin: "4px 0 0" }}>
-                Your clinician confirms every add-on at your visit.
+                Your clinician confirms everything at your visit.
               </p>
             </>
           )}

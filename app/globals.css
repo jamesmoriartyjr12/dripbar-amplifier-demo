@@ -402,16 +402,13 @@ a {
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
+  background: #fff;
+  color: var(--ink);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
-  /* The selected add-on's 2px ink ring, set off by a white gap so it reads against the dark fill. */
-  box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 4px var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 
 @media (max-width: 359px) {
@@ -426,7 +423,7 @@ a {
 }
 
 .notify-book:hover {
-  background: #1f2232;
+  background: #f3f4f7;
 }
 
 

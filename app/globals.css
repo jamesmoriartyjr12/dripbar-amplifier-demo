@@ -2127,33 +2127,39 @@ a {
 }
 
 /* White inverse corners under the bar, so the colored page below reads as a sheet with rounded
-   top corners resting on the white. */
+   top corners resting on the white; ::after casts the sheet's shadow up onto the bar. */
 .landing-head::before,
 .landing-head::after {
   content: "";
   position: absolute;
   top: 100%;
-  width: var(--sheet-radius);
-  height: var(--sheet-radius);
+  left: 0;
+  right: 0;
   pointer-events: none;
 }
 
 .landing-head::before {
-  left: 0;
-  background: radial-gradient(
-    circle at 100% 100%,
-    transparent calc(var(--sheet-radius) - 0.5px),
-    #fff var(--sheet-radius)
-  );
+  height: var(--sheet-radius);
+  background:
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--sheet-radius) - 0.5px),
+        #fff var(--sheet-radius)
+      )
+      left top / var(--sheet-radius) var(--sheet-radius) no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--sheet-radius) - 0.5px),
+        #fff var(--sheet-radius)
+      )
+      right top / var(--sheet-radius) var(--sheet-radius) no-repeat;
 }
 
 .landing-head::after {
-  right: 0;
-  background: radial-gradient(
-    circle at 0 100%,
-    transparent calc(var(--sheet-radius) - 0.5px),
-    #fff var(--sheet-radius)
-  );
+  height: calc(var(--sheet-radius) * 2);
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+  box-shadow: 0 -2px 12px rgba(26, 29, 43, 0.08);
+  clip-path: inset(-24px 0 0 0);
 }
 
 @media (min-width: 720px) {
@@ -2179,9 +2185,12 @@ a {
   box-shadow: none;
 }
 
+/* Bottom-aligned like "Book a drip", and offset by half the height difference so their centers match. */
 .landing-head .cart-slot {
   flex: none;
   display: flex;
+  align-self: flex-end;
+  margin-bottom: -2px;
   width: 44px;
   margin-left: 10px;
   transition:

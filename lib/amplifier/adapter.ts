@@ -26,11 +26,15 @@ function headerSafe(name: string, value: string | undefined): string {
     .replace(/^(["'])(.*)\1$/, "$2");
 }
 
-/** Length and expected prefix only, so a rejected key can be told apart without revealing it. */
+/** Whether each credential looks complete, so a rejected key can be told apart without revealing anything of it. */
 function credentialShape(config: AmplifierConfig): string {
-  const shape = (value: string, prefix: string) =>
-    `${value.startsWith(prefix) ? prefix : "no " + prefix}, ${value.length} chars`;
-  return `account id ${shape(config.accountId, "acct_")}; key ${shape(config.apiKey, "mak_")}`;
+  const id = /^acct_\S{12,}$/.test(config.accountId)
+    ? "looks complete"
+    : "looks wrong";
+  const key = /^mak_\S{24,}$/.test(config.apiKey)
+    ? "looks complete"
+    : "looks incomplete";
+  return `account id ${id}; key ${key}`;
 }
 
 /** A short reason such as ENOTFOUND for the presenter; never the message, which can quote header values. */

@@ -122,7 +122,7 @@ describe("adapter", () => {
     const fetchImpl = async () => json({ code: "UNAUTHORIZED", message: "Invalid account ID or API key" }, 401);
     const secretConfig = { ...config, accountId: "acct_secret", apiKey: "mak_topsecret", fetchImpl: fetchImpl as typeof fetch };
     const error = await getJob(secretConfig, JOB_ID).catch((e) => e);
-    expect(error.status).toBe("HTTP 401 UNAUTHORIZED (account id acct_, 11 chars; key mak_, 13 chars)");
+    expect(error.status).toBe("HTTP 401 UNAUTHORIZED (account id looks wrong; key looks incomplete)");
     expect(error.status).not.toContain("secret");
   });
 

@@ -131,3 +131,50 @@ export async function getJob(
     }),
   );
 }
+
+export async function getCredits(config: AmplifierConfig): Promise<number> {
+  const body = (await call(config, "/v2/account/credits", {
+    method: "GET",
+  })) as {
+    credits?: unknown;
+  } | null;
+  if (typeof body?.credits !== "number")
+    throw new AmplifierError(
+      "invalid response",
+      "Amplifier returned an unexpected response.",
+    );
+  return body.credits;
+}
+
+const MAX_JOB_PAGES = 5;
+
+/** Jobs the whole account started since `since` (ms). Amplifier lists jobs newest first. */
+export async function countJobsSince(
+  config: AmplifierConfig,
+  since: number,
+): Promise<number> {
+  let count = 0;
+  for (let page = 0; page < MAX_JOB_PAGES; page++) {
+    const body = (await call(config, `/v2/jobs?page=${page}`, {
+      method: "GET",
+    })) as {
+      jobs?: { created_at?: unknown }[];
+      total_pages?: unknown;
+    } | null;
+    const jobs = body?.jobs;
+    if (!Array.isArray(jobs))
+      throw new AmplifierError(
+        "invalid response",
+        "Amplifier returned an unexpected response.",
+      );
+    for (const job of jobs) {
+      const created =
+        typeof job.created_at === "string" ? Date.parse(job.created_at) : NaN;
+      if (!(created >= since)) return count;
+      count += 1;
+    }
+    if (typeof body?.total_pages !== "number" || page + 1 >= body.total_pages)
+      return count;
+  }
+  return count;
+}

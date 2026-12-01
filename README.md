@@ -21,7 +21,7 @@ npm run lint
 
 ## Hosted demo
 
-The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted app reads `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` as app secrets. Until both have values it runs in demo mode with the on-device simulated result. Once they're set, every visitor who taps **I'm feeling…** gets a consent screen and a real Amplifier analysis.
+The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted app reads `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_ACCESS_KEY` as app secrets. The plain URL always runs in demo mode with the on-device simulated result, so a shared or leaked link spends no credits. Live analysis needs the access link, `/#key=<DEMO_ACCESS_KEY>`: the page saves the key on that device and removes it from the address bar, so testers stay live on reloads and later visits. Opening `/#key=` with nothing after it forgets the key on that device.
 
 ## Hidden demo switches
 
@@ -34,7 +34,8 @@ Nothing presenter-facing appears in the customer UI. Use URL parameters instead:
 | `/?scenario=unsuitable` | Sample with a background-noise issue, falls back to the standard questions |
 | `/?scenario=timeout` | Sample that times out, falls back to the standard questions |
 | `/?scenario=typed` | Typed intake only (no voice step) |
-| `/?live=0` | Forces demo mode even when Amplifier credentials are set (no credits spent) |
+| `/#key=<access key>` | Turns on live Amplifier analysis on this device (see below). `/#key=` forgets it |
+| `/?live=0` | Forces demo mode even on a device holding the access key (no credits spent) |
 | `/?name=James` | Personalizes the greeting ("Hey, James!", followed by "Tired and Run Down? …"), as an ad link would pass it. Without it there is no greeting; the line opens with "Tired and Run Down?". First word only, letters, apostrophes and hyphens, capped at 24 characters; without it the greeting is "Hey there!" |
 | `/?loc=naples` | Pins the clinic (ids in `lib/demo/locations.ts`; aliases such as `reno`, `newport`). Without it, browser geolocation picks the nearest location, falling back to Huntington Beach if location is denied |
 | `/?orb=1a` … `1d`, `2`, `3`, `4` | Picks the orb design. Aurora (`1a`, Pearl) is the default; `1b` Sunrise, `1c` Deep glass, `1d` Halo are its variations, and `1` means `1a`. `/orbs` previews every option side by side (`/orbs?set=aurora` for just the Aurora options). Orbs live in `components/orbs/` |
@@ -43,7 +44,7 @@ Nothing presenter-facing appears in the customer UI. Use URL parameters instead:
 
 Each sign's usable result promotes one plain-language question to the top. Thirst and nausea are asked in every path.
 
-| Sign (`/v2/signs/{sign}/analyze`) | Promoted question |
+| Sign (from the `pulse` model) | Promoted question |
 | --- | --- |
 | `fatigue` | Is low energy one of your main concerns today? |
 | `dehydration` | Are you feeling thirsty or dried out? (the existing thirst question moves up) |
@@ -66,9 +67,10 @@ Customer copy never names a sign or says the voice found anything. Recommendatio
 
 **Verified with real credentials (Nov 30, 2026).** A 20-second speech clip sent through the app to the `pulse` model came back in about 10 seconds with all five signs scored, and the voice screen showed the matching sentence.
 
-1. Copy `.env.example` to `.env.local` and set **both** `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` (server-only). Amplifier requires the `X-Account-ID` header on every request, so with only the key set the API returns 401 and the app keeps live mode off.
-2. Restart `npm run dev` and open `http://localhost:3000`. Live mode turns on by itself when both are set (`?live=0` turns it off). Tapping **I'm feeling…** starts recording straight away, with a line under the orb saying the recording goes to Amplifier Health when it stops. Closing the recording first sends nothing.
-3. While recording, a typing line above the orb and pills below it (Voice, Pitch, Loudness, Pace, Pauses, Clarity) check off as seconds of speech add up (`components/ListeningChecks.tsx`). They track how much of your voice has been captured, not results. After the recording, the voice screen says what Amplifier heard in one line, such as "Sounds like you may be dehydrated and fatigued.", then **Continue** leads to the safety check. The strongest flagged sign also moves its question to the top.
+1. Copy `.env.example` to `.env.local` and set `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_ACCESS_KEY` (all server-only). Amplifier requires the `X-Account-ID` header on every request, so with only the API key set the API returns 401 and the app keeps live mode off. `DEMO_ACCESS_KEY` must be at least 24 characters; generate one with `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`.
+2. Restart `npm run dev` and open `http://localhost:3000/#key=<DEMO_ACCESS_KEY>`. Without the key, or with a wrong one, the app stays in demo mode. Tapping **I'm feeling…** starts recording straight away, with a line under the orb saying nothing is sent until you choose to send it.
+3. When recording stops, the screen asks before anything leaves the device: "Send this recording to our partner Amplifier Health? …" with **Send for my voice check** and **Don't send, answer questions instead**. Not sending, or closing the recording, discards the audio.
+4. While recording, a typing line above the orb and pills below it (Voice, Pitch, Loudness, Pace, Pauses, Clarity) check off as seconds of speech add up (`components/ListeningChecks.tsx`). They track how much of your voice has been captured, not results. After the recording, the voice screen says what Amplifier heard in one line, such as "Sounds like you may be dehydrated and fatigued.", then **Continue** leads to the safety check. The strongest flagged sign also moves its question to the top.
 
 How it works:
 
@@ -79,9 +81,16 @@ How it works:
 - `lib/demo/state.ts` (`voiceSentence`) turns that into the sentence: flagged signs read as "Sounds like you may be dehydrated", a `low` level as "a little fatigued", and `none` as "Sounds like you're doing pretty well."
 - Microphone denial, poor audio, bad credentials, failed or timed-out jobs, and the wait limit all fall back to the standard questions, showing the real status. A **Use the demo sample instead** link switches back to the labeled sample.
 
-Anyone with the link can run a live check once credentials are set, so each server process allows 12 uploads per 15 minutes and 40 per day, plus 200 polls per 15 minutes; uploads are capped at 3 MB. `GET /api/amplifier/status` returns only `{ live }`. Every page sends headers that stop other sites from framing the app.
+Protections on the live routes (`lib/amplifier/access.ts`, `lib/amplifier/routes.ts`):
 
-**Without credentials:** `node scripts/mock-amplifier.mjs 4010` runs a local stand-in. Start the app with `AMPLIFIER_ACCOUNT_ID=x AMPLIFIER_API_KEY=mock-good AMPLIFIER_BASE_URL=http://localhost:4010 npm run dev`. The API keys `mock-bad-key`, `mock-noisy`, `mock-failed` and `mock-slow` exercise the failure routes.
+- Every upload and poll must carry the access key in the `x-demo-key` header, compared in constant time. A visitor who sends 10 wrong keys in 15 minutes is locked out for the rest of that window.
+- Before each upload the server reads the Amplifier account itself: it refuses new checks once the account has started 60 jobs in the last 24 hours or has fewer than 300 credits left. These limits hold across every server instance because they come from Amplifier. If the account can't be read, the upload is refused.
+- Each server instance also allows 8 uploads per visitor and 24 in total per 15 minutes, plus 200 polls.
+- The upload body is read as a stream and dropped as soon as it passes 3 MB, so an oversized request is never held in memory. A 22-second clip is about 700 KB.
+- Each upload returns a signed job token, and a poll without the matching token gets 403, so the job proxy can't be used to read other jobs on the account.
+- `GET /api/amplifier/status` returns only `{ live }`, true only for a request carrying the right key. Every page sends headers that stop other sites from framing the app.
+
+**Without credentials:** `node scripts/mock-amplifier.mjs 4010` runs a local stand-in. Start the app with `AMPLIFIER_ACCOUNT_ID=x AMPLIFIER_API_KEY=mock-good DEMO_ACCESS_KEY=local-test-key-0123456789ab AMPLIFIER_BASE_URL=http://localhost:4010 npm run dev` and open `/#key=local-test-key-0123456789ab`. The API keys `mock-bad-key`, `mock-noisy`, `mock-failed` and `mock-slow` exercise the failure routes.
 
 Reference: [Quickstart](https://docs.amplifierhealth.com/guides/quickstart/) · [Audio requirements](https://docs.amplifierhealth.com/guides/audio-requirements/) · [Interpreting results](https://docs.amplifierhealth.com/guides/interpreting-results/)
 

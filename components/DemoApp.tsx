@@ -23,10 +23,13 @@ import { EmergencyStop, Landing, MedicalStop, Safety } from "./screens/Entry";
 import { Capture } from "./screens/Voice";
 import { Booked, Booking, Questions, Recommended } from "./screens/Results";
 
+const KEY_STORAGE = "dripbar-demo-access-key";
+
 /**
  * Demo switches live in the URL so nothing presenter-facing shows up for customers:
  * ?scenario=fatigue|dehydration|stress|anxiety|mood-disruption|unsuitable|timeout|typed
- * Real recording and Amplifier analysis run whenever the server has credentials; ?live=0 keeps demo mode.
+ * Live Amplifier analysis needs the shared link's access key (`/#key=…`), kept on this device afterwards;
+ * ?live=0 keeps demo mode, and `#key=` with no value forgets the key.
  * ?name=<first name> personalizes the greeting (sanitized; "Hi there" without it).
  * ?loc=<location id> pins the clinic (otherwise browser geolocation picks the nearest, else the default).
  * ?orb=1..4 picks the orb design.
@@ -73,8 +76,27 @@ export function DemoApp() {
       );
     }
 
-    if (url.searchParams.get("live") !== "0") {
-      fetch("/api/amplifier/status", { cache: "no-store" })
+    // The key travels in the fragment, which browsers never send to servers or in Referer headers.
+    const key = new URLSearchParams(url.hash.slice(1)).get("key");
+    if (key !== null) {
+      try {
+        if (key) localStorage.setItem(KEY_STORAGE, key);
+        else localStorage.removeItem(KEY_STORAGE);
+      } catch {}
+      url.hash = "";
+      window.history.replaceState(null, "", url);
+    }
+    let accessKey = key ?? "";
+    try {
+      accessKey ||= localStorage.getItem(KEY_STORAGE) ?? "";
+    } catch {}
+    if (accessKey) dispatch({ type: "setAccessKey", key: accessKey });
+
+    if (accessKey && url.searchParams.get("live") !== "0") {
+      fetch("/api/amplifier/status", {
+        cache: "no-store",
+        headers: { "x-demo-key": accessKey },
+      })
         .then((response) => response.json())
         .then((status: { live?: boolean }) => {
           if (status.live === true)

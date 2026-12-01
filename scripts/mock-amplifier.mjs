@@ -41,6 +41,11 @@ createServer(async (req, res) => {
     return send(res, 401, { code: "UNAUTHORIZED", message: "Invalid credentials.", status: 401 });
   }
 
+  if (req.method === "GET" && req.url === "/v2/account/credits") return send(res, 200, { credits: 4000 });
+  if (req.method === "GET" && req.url?.startsWith("/v2/jobs?")) {
+    return send(res, 200, { jobs: [], page: 0, total_pages: 1 });
+  }
+
   const analyze = req.url?.match(/^\/v2\/models\/([a-z-]+)\/analyze$/);
   if (req.method === "POST" && analyze) {
     const body = await readBody(req);

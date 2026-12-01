@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getJob, readAmplifierConfig, submitVoiceAnalysis, AmplifierError } from "@/lib/amplifier/adapter";
 import { interpretJob, promotesQuestion } from "@/lib/amplifier/interpret";
 import { handleAnalyze, handleJob, handleStatus } from "@/lib/amplifier/routes";
-import { resetBudgets } from "@/lib/amplifier/access";
+import { checkAccess, readLimitedBody, resetBudgets } from "@/lib/amplifier/access";
 import { analyzeLive } from "@/lib/amplifier/client";
-import { doneJob, ENV, JOB_ID, json, queuedJob } from "./fixtures";
+import { ACCESS_KEY, doneJob, ENV, JOB_ID, json, KEY_HEADERS, queuedJob, upstream } from "./fixtures";
 
 const config = { accountId: "acct-test", apiKey: "key-test", baseUrl: "https://amp.test" };
 
@@ -113,62 +113,128 @@ describe("adapter", () => {
 describe("route handlers", () => {
   beforeEach(() => resetBudgets());
 
+  const post = (body: FormData = audioForm(), headers: Record<string, string> = KEY_HEADERS) =>
+    new Request("http://localhost/api", { method: "POST", headers, body });
+  const poll = (token?: string, headers: Record<string, string> = KEY_HEADERS) =>
+    new Request("http://localhost/api", { headers: token === undefined ? headers : { ...headers, "x-job-token": token } });
+  const fetchFor = (handler: (url: string) => Response, account?: { credits?: number; jobsToday?: number }) => ({
+    fetchImpl: upstream(handler, account) as typeof fetch,
+  });
+
+  it("refuses live calls without the access key, before reading the body or calling upstream", async () => {
+    const fetchImpl = vi.fn();
+    for (const headers of [{}, { "x-demo-key": "wrong" }] as Record<string, string>[]) {
+      const response = await handleAnalyze(post(audioForm(), headers), ENV, { fetchImpl: fetchImpl as typeof fetch });
+      expect(response.status).toBe(403);
+    }
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("keeps live off when the access key is missing or too short to resist guessing", () => {
+    const keyed = new Request("http://x", { headers: { "x-demo-key": "short" } });
+    expect(checkAccess(keyed, { ...ENV, DEMO_ACCESS_KEY: undefined }).ok).toBe(false);
+    expect(checkAccess(keyed, { ...ENV, DEMO_ACCESS_KEY: "short" }).ok).toBe(false);
+    expect(checkAccess(new Request("http://x", { headers: KEY_HEADERS }), ENV).ok).toBe(true);
+  });
+
+  it("limits wrong keys per address, so a guesser can't lock out the presenter", () => {
+    const from = (ip: string, key: string) =>
+      new Request("http://x", { headers: { "x-demo-key": key, "x-forwarded-for": ip } });
+    for (let i = 0; i < 10; i++) expect(checkAccess(from("203.0.113.9", `guess-${i}`), ENV)).toMatchObject({ httpStatus: 403 });
+    expect(checkAccess(from("203.0.113.9", ACCESS_KEY), ENV)).toMatchObject({ ok: false, httpStatus: 429 });
+    expect(checkAccess(from("198.51.100.4", ACCESS_KEY), ENV).ok).toBe(true);
+  });
+
   it("refuses when credentials are not configured", async () => {
-    const response = await handleAnalyze(new Request("http://localhost/api", { method: "POST", body: audioForm() }), {});
+    const response = await handleAnalyze(post(), { DEMO_ACCESS_KEY: ACCESS_KEY });
     expect(response.status).toBe(503);
     expect((await response.json()).analysis.status).toBe("not configured");
   });
 
   it("rejects oversized audio before calling upstream", async () => {
     const fetchImpl = vi.fn();
-    const response = await handleAnalyze(
-      new Request("http://localhost/api", { method: "POST", body: audioForm(4 * 1024 * 1024) }),
-      ENV,
-      { fetchImpl: fetchImpl as typeof fetch },
-    );
+    const response = await handleAnalyze(post(audioForm(4 * 1024 * 1024)), ENV, { fetchImpl: fetchImpl as typeof fetch });
     expect(response.status).toBe(413);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("returns only the interpreted analysis, never raw scores", async () => {
-    const submitted = await handleAnalyze(
-      new Request("http://localhost/api", { method: "POST", body: audioForm() }),
-      ENV,
-      { fetchImpl: (async () => json(queuedJob())) as typeof fetch },
-    );
-    expect(await submitted.json()).toEqual({ jobId: JOB_ID, analysis: { kind: "pending", status: "queued" } });
-
-    const polled = await handleJob(new Request("http://localhost/api"), JOB_ID, ENV, {
-      fetchImpl: (async () => json(doneJob())) as typeof fetch,
+  it("stops reading a body as soon as it passes the limit, even without a Content-Length", async () => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new Uint8Array(1024 * 1024));
+      },
     });
+    const request = new Request("http://x", { method: "POST", body: stream, duplex: "half" } as RequestInit);
+    expect(await readLimitedBody(request, 3 * 1024 * 1024)).toBeNull();
+    expect(pulled).toBeLessThanOrEqual(5);
+    const declared = new Request("http://x", { method: "POST", headers: { "content-length": "99999999" }, body: "x" });
+    expect(await readLimitedBody(declared, 1024)).toBeNull();
+  });
+
+  it("returns only the interpreted analysis, never raw scores, and polls only its own jobs", async () => {
+    const submitted = await handleAnalyze(post(), ENV, fetchFor(() => json(queuedJob())));
+    const first = await submitted.json();
+    expect(first).toMatchObject({ jobId: JOB_ID, analysis: { kind: "pending", status: "queued" } });
+    expect(typeof first.jobToken).toBe("string");
+
+    const polled = await handleJob(poll(first.jobToken), JOB_ID, ENV, fetchFor(() => json(doneJob())));
     const body = await polled.json();
     expect(body.analysis).toEqual({ kind: "signal", sign: "fatigue", level: "consider", also: [], issues: [] });
     expect(JSON.stringify(body)).not.toContain("score");
+
+    const fetchImpl = vi.fn(async () => json(doneJob()));
+    expect((await handleJob(poll(), JOB_ID, ENV, { fetchImpl: fetchImpl as typeof fetch })).status).toBe(403);
+    expect((await handleJob(poll(first.jobToken), "b2e4c7f1-3d9b-4e6a-b8c2-1f5d8e3a7b9c", ENV, { fetchImpl: fetchImpl as typeof fetch })).status).toBe(403);
+    expect((await handleJob(poll(first.jobToken, {}), JOB_ID, ENV, { fetchImpl: fetchImpl as typeof fetch })).status).toBe(403);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("surfaces upstream bad credentials with the real status", async () => {
-    const response = await handleAnalyze(
-      new Request("http://localhost/api", { method: "POST", body: audioForm() }),
-      ENV,
-      { fetchImpl: (async () => json({ code: "UNAUTHORIZED", message: "bad" }, 401)) as typeof fetch },
-    );
+    const response = await handleAnalyze(post(), ENV, {
+      fetchImpl: (async () => json({ code: "UNAUTHORIZED", message: "bad" }, 401)) as typeof fetch,
+    });
     expect(response.status).toBe(401);
     expect((await response.json()).analysis.status).toBe("HTTP 401 UNAUTHORIZED");
   });
 
-  it("caps uploads per window so a public link can't drain credits", async () => {
-    const fetchImpl = vi.fn(async () => json(queuedJob()));
-    const submit = () =>
-      handleAnalyze(new Request("http://localhost/api", { method: "POST", body: audioForm() }), ENV, {
-        fetchImpl: fetchImpl as typeof fetch,
-      });
-    for (let i = 0; i < 12; i++) expect((await submit()).status).toBe(200);
-    expect((await submit()).status).toBe(429);
-    expect(fetchImpl).toHaveBeenCalledTimes(12);
+  it("enforces the account-wide daily cap and credit floor from Amplifier's own records", async () => {
+    const submit = vi.fn(() => json(queuedJob()));
+    const daily = await handleAnalyze(post(), ENV, fetchFor(submit, { jobsToday: 60 }));
+    expect(daily.status).toBe(429);
+    expect((await daily.json()).analysis.status).toBe("daily limit reached");
+    const floor = await handleAnalyze(post(), ENV, fetchFor(submit, { credits: 299 }));
+    expect((await floor.json()).analysis.status).toBe("credit floor reached");
+    expect(submit).not.toHaveBeenCalled();
+    expect((await handleAnalyze(post(), ENV, fetchFor(submit, { jobsToday: 59, credits: 300 }))).status).toBe(200);
+  });
+
+  it("fails closed when the account checks can't be read", async () => {
+    const submit = vi.fn(() => json(queuedJob()));
+    const fetchImpl = async (input: string | URL | Request) =>
+      String(input).endsWith("/credits")
+        ? json({ code: "DOWN", message: "down" }, 503)
+        : String(input).includes("/v2/jobs?")
+          ? json({ jobs: [], page: 0, total_pages: 1 })
+          : submit();
+    const response = await handleAnalyze(post(), ENV, { fetchImpl: fetchImpl as typeof fetch });
+    expect(response.status).toBe(502);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("caps uploads per address and per server in a short window", async () => {
+    const submit = vi.fn(() => json(queuedJob()));
+    const from = (ip: string) => post(audioForm(), { ...KEY_HEADERS, "x-forwarded-for": ip });
+    for (let i = 0; i < 8; i++) expect((await handleAnalyze(from("203.0.113.1"), ENV, fetchFor(submit))).status).toBe(200);
+    expect((await handleAnalyze(from("203.0.113.1"), ENV, fetchFor(submit))).status).toBe(429);
+    for (let i = 0; i < 16; i++) expect((await handleAnalyze(from(`198.51.100.${i}`), ENV, fetchFor(submit))).status).toBe(200);
+    expect((await handleAnalyze(from("192.0.2.1"), ENV, fetchFor(submit))).status).toBe(429);
+    expect(submit).toHaveBeenCalledTimes(24);
   });
 
   it("validates job ids", async () => {
-    const response = await handleJob(new Request("http://localhost/api"), "../../etc", ENV);
+    const response = await handleJob(poll("x"), "../../etc", ENV);
     expect(response.status).toBe(400);
   });
 });
@@ -207,9 +273,13 @@ describe("browser client polling", () => {
 });
 
 describe("status", () => {
-  it("reports live only when both credentials are set, without revealing them", async () => {
-    expect(await handleStatus({}).json()).toEqual({ live: false });
-    expect(await handleStatus({ AMPLIFIER_API_KEY: "k" }).json()).toEqual({ live: false });
-    expect(await handleStatus(ENV).json()).toEqual({ live: true });
+  beforeEach(() => resetBudgets());
+
+  it("reports live only to callers with the access key when credentials are set", async () => {
+    const withKey = new Request("http://x", { headers: KEY_HEADERS });
+    expect(await handleStatus(new Request("http://x"), ENV).json()).toEqual({ live: false });
+    expect(await handleStatus(new Request("http://x", { headers: { "x-demo-key": "nope" } }), ENV).json()).toEqual({ live: false });
+    expect(await handleStatus(withKey, { DEMO_ACCESS_KEY: ACCESS_KEY }).json()).toEqual({ live: false });
+    expect(await handleStatus(withKey, ENV).json()).toEqual({ live: true });
   });
 });

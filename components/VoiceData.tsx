@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { SignalLevel, VoiceMeasures } from "@/lib/amplifier/interpret";
 import { SIGNS } from "@/lib/amplifier/signs";
 
@@ -16,27 +16,34 @@ const LEVEL_SHORT: Record<SignalLevel, string> = {
 /** Biomarker groups for the ring gauges. Ids are Amplifier's extended-metric ids. */
 const BUCKETS = [
   {
+    icon: "energy",
     name: "Energy & rest",
     ids: ["energy-level", "fatigue", "sleep-disturbance", "motivation"],
   },
   {
+    icon: "mood",
     name: "Stress & mood",
     ids: ["anxious-mood", "tension", "stress-resilience", "vad-valence"],
   },
-  { name: "Focus & drive", ids: ["concentration", "psychomotor-state", "burnout"] },
+  {
+    icon: "focus",
+    name: "Focus & drive",
+    ids: ["concentration", "psychomotor-state", "burnout"],
+  },
 ];
 
-/** Radar axes, in order around the chart. */
-const RADAR = [
-  "energy-level",
-  "fatigue",
-  "sleep-disturbance",
-  "motivation",
-  "concentration",
-  "stress-resilience",
-  "anxious-mood",
-  "vad-valence",
-];
+const ICONS: Record<string, ReactNode> = {
+  energy: <path d="M13 2 5 13h6l-1 9 8-11h-6l1-9Z" />,
+  mood: (
+    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
+  ),
+  focus: (
+    <>
+      <circle cx="12" cy="12" r="7.5" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+};
 
 const tone = (value: number) =>
   value >= 60 ? "good" : value >= 40 ? "fair" : "low";
@@ -46,11 +53,33 @@ const average = (values: number[]) =>
     ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
     : null;
 
+function ScoreBars({ value }: { value: number }) {
+  const lit = value >= 60 ? 3 : value >= 40 ? 2 : 1;
+  return (
+    <svg viewBox="0 0 12 10" width="12" height="10" aria-hidden="true">
+      {[0, 1, 2].map((bar) => (
+        <rect
+          key={bar}
+          x={bar * 4.2}
+          y={6 - bar * 3}
+          width="2.8"
+          height={4 + bar * 3}
+          rx="0.8"
+          fill="currentColor"
+          opacity={bar < lit ? 1 : 0.25}
+        />
+      ))}
+    </svg>
+  );
+}
+
 function Ring({
+  icon,
   name,
   value,
   index,
 }: {
+  icon: string;
   name: string;
   value: number;
   index: number;
@@ -59,111 +88,49 @@ function Ring({
   const length = 2 * Math.PI * r;
   return (
     <li className={`vdata-ring ${tone(value)}`} style={order(index)}>
-      <svg
-        viewBox="0 0 64 64"
-        width="64"
-        height="64"
-        role="img"
-        aria-label={`${name} ${value} out of 100`}
-      >
-        <circle className="vdata-ring-track" cx="32" cy="32" r={r} />
-        <circle
-          className="vdata-ring-fill"
-          cx="32"
-          cy="32"
-          r={r}
-          strokeDasharray={length}
-          style={
-            {
-              "--dash": `${length * (1 - value / 100)}`,
-              "--len": `${length}`,
-            } as CSSProperties
-          }
-        />
-        <text x="32" y="36.5" textAnchor="middle">
-          {value}
-        </text>
-      </svg>
-      <span>{name}</span>
-    </li>
-  );
-}
-
-function Radar({ axes }: { axes: { label: string; value: number }[] }) {
-  const size = 240;
-  const c = size / 2;
-  const radius = 78;
-  const point = (index: number, fraction: number) => {
-    const angle = (Math.PI * 2 * index) / axes.length - Math.PI / 2;
-    return [
-      c + Math.cos(angle) * radius * fraction,
-      c + Math.sin(angle) * radius * fraction,
-    ];
-  };
-  const polygon = (fraction: (index: number) => number) =>
-    axes
-      .map((_, index) =>
-        point(index, fraction(index))
-          .map((n) => n.toFixed(1))
-          .join(","),
-      )
-      .join(" ");
-  return (
-    <svg
-      className="vdata-radar"
-      viewBox={`0 0 ${size} ${size}`}
-      role="img"
-      aria-label={axes.map((axis) => `${axis.label} ${axis.value}`).join(", ")}
-    >
-      {[0.25, 0.5, 0.75, 1].map((ring) => (
-        <polygon
-          key={ring}
-          className="vdata-radar-grid"
-          points={polygon(() => ring)}
-        />
-      ))}
-      {axes.map((_, index) => {
-        const [x, y] = point(index, 1);
-        return (
-          <line
-            key={index}
-            className="vdata-radar-grid"
-            x1={c}
-            y1={c}
-            x2={x}
-            y2={y}
+      <span className="vdata-frame">
+        <svg
+          viewBox="0 0 64 64"
+          width="64"
+          height="64"
+          role="img"
+          aria-label={`${name} ${value} out of 100`}
+        >
+          <circle className="vdata-ring-track" cx="32" cy="32" r={r} />
+          <circle
+            className="vdata-ring-fill"
+            cx="32"
+            cy="32"
+            r={r}
+            strokeDasharray={length}
+            style={
+              {
+                "--dash": `${length * (1 - value / 100)}`,
+                "--len": `${length}`,
+              } as CSSProperties
+            }
           />
-        );
-      })}
-      <g className="vdata-radar-shape">
-        <polygon
-          points={polygon((index) => Math.max(0.04, axes[index].value / 100))}
-        />
-        {axes.map((axis, index) => {
-          const [x, y] = point(index, Math.max(0.04, axis.value / 100));
-          return <circle key={index} cx={x} cy={y} r="2.6" />;
-        })}
-      </g>
-      {axes.map((axis, index) => {
-        const [x, y] = point(index, 1.26);
-        const anchor = Math.abs(x - c) < 4 ? "middle" : x > c ? "start" : "end";
-        return (
-          <text
-            key={axis.label}
-            className="vdata-radar-label"
-            x={x}
-            y={y}
-            textAnchor={anchor}
-            dominantBaseline="middle"
-          >
-            {axis.label}
-            <tspan className="vdata-radar-value" dx="4">
-              {axis.value}
-            </tspan>
-          </text>
-        );
-      })}
-    </svg>
+        </svg>
+        <svg
+          className="vdata-ring-icon"
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {ICONS[icon]}
+        </svg>
+      </span>
+      <span className="vdata-ring-name">{name}</span>
+      <span className="vdata-score">
+        <ScoreBars value={value} />
+        <b>{value}</b> / 100
+      </span>
+    </li>
   );
 }
 
@@ -182,121 +149,76 @@ export function VoiceData({
     const value = average(
       bucket.ids.flatMap((id) => byId.get(id)?.value ?? []),
     );
-    return value === null ? [] : [{ name: bucket.name, value }];
+    return value === null
+      ? []
+      : [{ icon: bucket.icon, name: bucket.name, value }];
   });
-  const axes = RADAR.flatMap((id) => {
-    const biomarker = byId.get(id);
-    return biomarker
-      ? [{ label: biomarker.label, value: biomarker.value }]
-      : [];
-  });
-  const overall = average(
-    measures.biomarkers.map((biomarker) => biomarker.value),
-  );
   const flagged = measures.signs.filter(
     (entry) => METER_LEVELS.indexOf(entry.level) >= 1,
   ).length;
-  const stats = [
-    overall !== null && {
-      label: "Wellness",
-      value: String(overall),
-      unit: "/100",
-    },
-    measures.signs.length > 0 && {
-      label: "Flagged",
-      value: String(flagged),
-      unit: `of ${measures.signs.length}`,
-    },
-    measures.seconds !== null && {
-      label: "Recorded",
-      value: measures.seconds.toFixed(0),
-      unit: "sec",
-    },
-  ].filter(Boolean) as { label: string; value: string; unit: string }[];
   const source = live
-    ? `Live analysis by Amplifier Health${measures.model ? ` · ${measures.model}` : ""}`
+    ? `Live · Amplifier Health${measures.model ? ` · ${measures.model}` : ""}`
     : "Demo sample · simulated values";
 
   return (
     <section className="vdata" aria-label="What your voice check measured">
-      {stats.length ? (
-        <ul className="vdata-strip">
-          {stats.map((stat, index) => (
-            <li key={stat.label} className="vdata-stat" style={order(index)}>
-              <span className="vdata-label">
-                <span className="vdata-tick" aria-hidden="true" />
-                {stat.label}
-              </span>
-              <span className="vdata-big">
-                {stat.value}
-                <small>{stat.unit}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
+      {measures.signs.length ? (
+        <figure className="vdata-card-glass">
+          <figcaption className="vdata-title">
+            Voice signals
+            <span className="vdata-pill">
+              <b>{flagged}</b> of {measures.signs.length} flagged
+            </span>
+          </figcaption>
+          <ul className="vdata-signals">
+            {measures.signs.map((entry, row) => {
+              const filled = METER_LEVELS.indexOf(entry.level) + 1;
+              return (
+                <li
+                  key={entry.sign}
+                  className={filled >= 3 ? "flag" : filled === 2 ? "watch" : ""}
+                >
+                  <span className="vdata-signal-name">
+                    {SIGNS[entry.sign].label}
+                  </span>
+                  <span
+                    className="vdata-meter"
+                    role="img"
+                    aria-label={`${SIGNS[entry.sign].label}: ${LEVEL_SHORT[entry.level]}`}
+                  >
+                    {METER_LEVELS.map((level, index) => (
+                      <span
+                        key={level}
+                        className={index < filled ? "on" : ""}
+                        style={order(row * 2 + index)}
+                      />
+                    ))}
+                  </span>
+                  <span className="vdata-signal-level">
+                    {LEVEL_SHORT[entry.level]}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </figure>
       ) : null}
 
-      {rings.length || axes.length >= 3 || measures.signs.length ? (
-        <div className="vdata-panel">
-          {rings.length ? (
-            <ul className="vdata-rings">
-              {rings.map((ring, index) => (
-                <Ring
-                  key={ring.name}
-                  name={ring.name}
-                  value={ring.value}
-                  index={index}
-                />
-              ))}
-            </ul>
-          ) : null}
-          <div className="vdata-charts">
-            {axes.length >= 3 ? (
-              <figure className="vdata-chart">
-                <figcaption>Wellness biomarkers</figcaption>
-                <Radar axes={axes} />
-              </figure>
-            ) : null}
-            {measures.signs.length ? (
-              <figure className="vdata-chart">
-                <figcaption>Voice signals</figcaption>
-                <ul className="vdata-signals">
-                  {measures.signs.map((entry, row) => {
-                    const filled = METER_LEVELS.indexOf(entry.level) + 1;
-                    return (
-                      <li
-                        key={entry.sign}
-                        className={
-                          filled >= 3 ? "flag" : filled === 2 ? "watch" : ""
-                        }
-                      >
-                        <span className="vdata-signal-name">
-                          {SIGNS[entry.sign].label}
-                        </span>
-                        <span
-                          className="vdata-meter"
-                          role="img"
-                          aria-label={`${SIGNS[entry.sign].label}: ${LEVEL_SHORT[entry.level]}`}
-                        >
-                          {METER_LEVELS.map((level, index) => (
-                            <span
-                              key={level}
-                              className={index < filled ? "on" : ""}
-                              style={order(row * 2 + index)}
-                            />
-                          ))}
-                        </span>
-                        <span className="vdata-signal-level">
-                          {LEVEL_SHORT[entry.level]}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </figure>
-            ) : null}
-          </div>
-        </div>
+      {rings.length ? (
+        <figure className="vdata-card-glass">
+          <figcaption className="vdata-title">Wellness biomarkers</figcaption>
+          <ul className="vdata-rings">
+            {rings.map((ring, index) => (
+              <Ring
+                key={ring.name}
+                icon={ring.icon}
+                name={ring.name}
+                value={ring.value}
+                index={index}
+              />
+            ))}
+          </ul>
+        </figure>
       ) : null}
 
       <p className="vdata-source">

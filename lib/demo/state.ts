@@ -189,7 +189,8 @@ function sampleMeasures(sign: SignSlug): VoiceMeasures {
 export function voiceSentence(record: VoiceRecord): string {
   if (record.kind === "signal") {
     if (promotesQuestion(record)) {
-      return `Sounds like you may be ${joinList([record.sign, ...record.also].map((sign) => SIGNS[sign].feeling))}.`;
+      // Real voices flag most signs, so naming every one reads the same each time; only the strongest two are said.
+      return `Sounds like you may be ${joinList([record.sign, ...record.also.slice(0, 1)].map((sign) => SIGNS[sign].feeling))}.`;
     }
     if (record.level === "low") return `Sounds like you may be a little ${SIGNS[record.sign].feeling}.`;
     return "Sounds like you're doing pretty well.";

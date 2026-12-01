@@ -143,6 +143,17 @@ describe("fatigue walkthrough", () => {
     const faint = voiced({ source: "live", kind: "signal", sign: "fatigue", level: "low", also: [], issues: [] });
     expect(recommend(faint).drips[0].reasons).toEqual(["A simple place to start this morning"]);
   });
+
+  it("leads with the drip for the strongest sign", () => {
+    const top = (sign: "stress" | "anxiety" | "mood-disruption" | "fatigue", also: ("stress" | "fatigue" | "mood-disruption")[] = []) =>
+      recommend(
+        run([{ type: "startCheckIn" }, { type: "voiceResult", record: { source: "live", kind: "signal", sign, level: "elevated", also, issues: [] } }]),
+      ).drips.map((rec) => rec.product.id);
+    expect(top("stress")).toEqual(["soother", "hydration"]);
+    expect(top("anxiety")).toEqual(["soother", "hydration"]);
+    expect(top("mood-disruption", ["stress", "fatigue"])).toEqual(["debut", "soother", "powerpack"]);
+    expect(top("fatigue", ["mood-disruption"])).toEqual(["powerpack", "debut", "hydration"]);
+  });
 });
 
 describe("other signs", () => {
@@ -201,7 +212,7 @@ describe("voice sentence", () => {
     expect(voiceSentence(live("dehydration", "moderate"))).toBe("Sounds like you may be dehydrated.");
     expect(voiceSentence(live("dehydration", "moderate", ["fatigue"]))).toBe("Sounds like you may be dehydrated and fatigued.");
     expect(voiceSentence(live("mood-disruption", "consider", ["stress", "fatigue"]))).toBe(
-      "Sounds like you may be feeling low, stressed, and fatigued.",
+      "Sounds like you may be feeling low and stressed.",
     );
   });
 

@@ -63,20 +63,26 @@ export interface VoiceMeasures {
 /**
  * Amplifier's extended metrics shown to the customer, renamed so higher reads as better.
  * `inverted` metrics score high on the poor anchor; their value is flipped. Arousal and dominance aren't shown.
+ * `range` is the span of the flipped score seen across real pulse recordings (Dec 2026). Each metric sits in a
+ * narrow band of its own, so values are stretched over that band; read raw, every voice lands near the middle.
  */
-const BIOMARKERS: Record<string, { label: string; inverted: boolean }> = {
-  "energy-level": { label: "Energy", inverted: true },
-  fatigue: { label: "Vitality", inverted: true },
-  "sleep-disturbance": { label: "Rest", inverted: true },
-  motivation: { label: "Motivation", inverted: true },
-  "anxious-mood": { label: "Calm", inverted: true },
-  tension: { label: "Ease", inverted: true },
-  "stress-resilience": { label: "Resilience", inverted: true },
-  "vad-valence": { label: "Mood", inverted: false },
-  concentration: { label: "Focus", inverted: true },
-  "psychomotor-state": { label: "Composure", inverted: true },
-  burnout: { label: "Engagement", inverted: true },
+const BIOMARKERS: Record<string, { label: string; inverted: boolean; range: [number, number] }> = {
+  "energy-level": { label: "Energy", inverted: true, range: [0.18, 0.58] },
+  fatigue: { label: "Vitality", inverted: true, range: [0.18, 0.58] },
+  "sleep-disturbance": { label: "Rest", inverted: true, range: [0.08, 0.55] },
+  motivation: { label: "Motivation", inverted: true, range: [0.18, 0.66] },
+  "anxious-mood": { label: "Calm", inverted: true, range: [0.48, 0.64] },
+  tension: { label: "Ease", inverted: true, range: [0.4, 0.6] },
+  "stress-resilience": { label: "Resilience", inverted: true, range: [0.22, 0.62] },
+  "vad-valence": { label: "Mood", inverted: false, range: [0.2, 0.6] },
+  concentration: { label: "Focus", inverted: true, range: [0.18, 0.65] },
+  "psychomotor-state": { label: "Composure", inverted: true, range: [0.44, 0.7] },
+  burnout: { label: "Engagement", inverted: true, range: [0.18, 0.6] },
 };
+
+/** Stretches a flipped score over its metric's observed band, kept off the very ends of the scale. */
+const scaled = (wellness: number, [low, high]: [number, number]) =>
+  Math.round(Math.min(0.96, Math.max(0.04, (wellness - low) / (high - low))) * 100);
 
 const anchor = (value: unknown) =>
   typeof value === "string" ? value.slice(0, 20) : "";
@@ -185,7 +191,7 @@ function readMeasures(
       {
         id,
         label: shown.label,
-        value: Math.round(Math.min(1, Math.max(0, wellness)) * 100),
+        value: scaled(wellness, shown.range),
         poor: anchor(shown.inverted ? raw.high_anchor : raw.low_anchor),
         good: anchor(shown.inverted ? raw.low_anchor : raw.high_anchor),
       },

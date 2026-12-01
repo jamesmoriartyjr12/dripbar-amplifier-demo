@@ -18,6 +18,8 @@ export function slotLabel(id: string | null): string {
 export const OFFERINGS = {
   hydration: { id: "hydration", name: "100% Hydration", price: 109 },
   powerpack: { id: "powerpack", name: "Powerpack", price: 224 },
+  soother: { id: "soother", name: "Soother", price: 224 },
+  debut: { id: "debut", name: "The Debut", price: 149 },
 } as const;
 
 export type OfferingId = keyof typeof OFFERINGS;
@@ -63,6 +65,30 @@ export const PRODUCTS: Record<ProductId, Product> = {
     image: "/products/powerpack.webp",
     alt: "IV drip bag filled with iridescent amber-to-violet fluid",
     priceKey: "powerpack",
+  },
+  soother: {
+    id: "soother",
+    name: OFFERINGS.soother.name,
+    kind: "drip",
+    price: "$224",
+    priceNote: "Local list price",
+    blurb: "A calming IV drip for a tense body and a tense mind.",
+    url: "https://huntington-beach.thedripbar.com/services-menu/",
+    image: "/products/soother.webp",
+    alt: "Clear IV drip bag filled with pale lavender fluid",
+    priceKey: "soother",
+  },
+  debut: {
+    id: "debut",
+    name: OFFERINGS.debut.name,
+    kind: "drip",
+    price: "$149",
+    priceNote: "Local list price",
+    blurb: "A gentle vitamin drip in the style of the classic Myers' cocktail.",
+    url: "https://huntington-beach.thedripbar.com/services-menu/",
+    image: "/products/debut.webp",
+    alt: "Clear IV drip bag filled with soft peach fluid",
+    priceKey: "debut",
   },
   evolve: {
     id: "evolve",

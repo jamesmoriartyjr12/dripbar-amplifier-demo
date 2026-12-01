@@ -61,8 +61,8 @@ describe("interpretJob", () => {
         voicePercent: 70.4,
         model: "pulse 2.1.0",
         biomarkers: [
-          { id: "energy-level", label: "Energy", value: 28, poor: "spiritless", good: "exuberant" },
-          { id: "vad-valence", label: "Mood", value: 34, poor: "negative", good: "positive" },
+          { id: "energy-level", label: "Energy", value: 26, poor: "spiritless", good: "exuberant" },
+          { id: "vad-valence", label: "Mood", value: 36, poor: "negative", good: "positive" },
         ],
         signs: [
           { sign: "fatigue", level: "moderate" },
@@ -72,6 +72,25 @@ describe("interpretJob", () => {
     });
     const text = JSON.stringify(analysis);
     for (const hidden of ["score", "narrative", "blood", "pitch", "Arousal"]) expect(text).not.toContain(hidden);
+  });
+
+  it("stretches each biomarker over its observed band so different voices read differently", () => {
+    const energy = (scoreMean: number) => {
+      const analysis = interpretJob({
+        job_id: JOB_ID,
+        status: "done",
+        result: {
+          signals: [{ name: "fatigue", label: "Fatigue", level: "moderate" }],
+          extended_metrics: [{ metric_id: "energy-level", label: "Energy Level", score_mean: scoreMean }],
+        },
+      });
+      return analysis.kind === "signal" ? analysis.measures?.biomarkers[0].value : null;
+    };
+    expect(energy(0.45)).toBe(93);
+    expect(energy(0.62)).toBe(50);
+    expect(energy(0.79)).toBe(7);
+    expect(energy(0.99)).toBe(4);
+    expect(energy(0.1)).toBe(96);
   });
 
   it("still reads a single-sign job", () => {

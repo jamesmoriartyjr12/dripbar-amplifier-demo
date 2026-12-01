@@ -1,11 +1,14 @@
 /**
  * A small set of real DRIPBaR locations. Addresses, coordinates and prices come from each location's
- * page on thedripbar.com (schema.org LocalBusiness and Offer data), collected Nov 24, 2026.
+ * page on thedripbar.com (schema.org LocalBusiness and Offer data), collected Nov 24, 2026
+ * (Soother and The Debut, Dec 1, 2026).
  */
 
 export type PricedItem =
   | "hydration"
   | "powerpack"
+  | "soother"
+  | "debut"
   | "b12"
   | "tri-immune"
   | "b-complex"
@@ -158,6 +161,8 @@ export const LOCATIONS: DripLocation[] = [
     {
       hydration: 109,
       powerpack: 224,
+      soother: 224,
+      debut: 149,
       b12: 30,
       "tri-immune": 60,
       "b-complex": 35,
@@ -173,6 +178,8 @@ export const LOCATIONS: DripLocation[] = [
     {
       hydration: 99,
       powerpack: 199,
+      soother: 199,
+      debut: 139,
       b12: 25,
       "tri-immune": 35,
       "b-complex": 25,
@@ -188,6 +195,8 @@ export const LOCATIONS: DripLocation[] = [
     {
       hydration: 109,
       powerpack: 224,
+      soother: 224,
+      debut: 149,
       b12: 25,
       "tri-immune": 35,
       "b-complex": 25,
@@ -203,6 +212,8 @@ export const LOCATIONS: DripLocation[] = [
     {
       hydration: 99,
       powerpack: 199,
+      soother: 179,
+      debut: 139,
       b12: 25,
       "tri-immune": 35,
       "b-complex": 25,
@@ -218,6 +229,8 @@ export const LOCATIONS: DripLocation[] = [
     {
       hydration: 99,
       powerpack: 199,
+      soother: 199,
+      debut: 149,
       b12: 25,
       "tri-immune": 35,
       "b-complex": 25,
@@ -233,6 +246,8 @@ export const LOCATIONS: DripLocation[] = [
     {
       hydration: 99,
       powerpack: 199,
+      soother: 199,
+      debut: 169,
       b12: 25,
       "tri-immune": 35,
       "b-complex": 25,
@@ -248,6 +263,8 @@ export const LOCATIONS: DripLocation[] = [
     {
       hydration: 129,
       powerpack: 199,
+      soother: 199,
+      debut: 149,
       b12: 25,
       "tri-immune": 35,
       "b-complex": 25,

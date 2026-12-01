@@ -5,6 +5,7 @@ import { QUESTIONS, SIGNS } from "@/lib/amplifier/signs";
 import { recommend } from "@/lib/demo/recommend";
 import {
   buildTrace,
+  confirmedConcerns,
   firstNameFromParam,
   initialState,
   intakeSummary,
@@ -78,13 +79,14 @@ describe("safety routes", () => {
     expect(run([...TO_SAFETY, { type: "submitSafety" }]).step).toBe("safety");
   });
 
-  it("comes after the voice step, before any questions", () => {
+  it("is skipped after the voice step: a usable result goes to matched drips, otherwise to the questions", () => {
     const afterVoice = run([{ type: "startCheckIn" }, { type: "startSample" }, { type: "voiceResult", record: sampleVoiceRecord("voice-fatigue") }]);
-    expect(afterVoice.step).toBe("safety");
-    expect(afterVoice.voice).not.toBeNull();
+    expect(afterVoice.step).toBe("recommended");
     expect(reducer(afterVoice, { type: "back" }).step).toBe("landing");
-    expect(run(SAFE_ANSWERS, afterVoice).step).toBe("questions");
-    expect(reducer(run(SAFE_ANSWERS, afterVoice), { type: "back" }).step).toBe("safety");
+    expect(reducer(afterVoice, { type: "continueToBooking" }).step).toBe("confirm");
+    const unusable = run([{ type: "startCheckIn" }, { type: "startSample" }, { type: "voiceResult", record: sampleVoiceRecord("voice-unsuitable") }]);
+    expect(unusable.step).toBe("questions");
+    expect(reducer(unusable, { type: "back" }).step).toBe("landing");
     expect(run([{ type: "startCheckIn" }, ...SAFE_ANSWERS]).step).toBe("capture");
   });
 });
@@ -127,13 +129,19 @@ describe("fatigue walkthrough", () => {
     expect(recommend(state).drips[0].product.id).toBe("hydration");
   });
 
-  it("needs the promoted question answered before continuing", () => {
-    const state = sampleRun("voice-fatigue", [
-      { type: "answer", question: "thirst", value: true },
-      { type: "answer", question: "nausea", value: false },
-      { type: "submitQuestions" },
-    ]);
-    expect(state.step).toBe("questions");
+  it("matches drips from what the voice check flagged", () => {
+    const voiced = (record: VoiceRecord) => run([{ type: "startCheckIn" }, { type: "voiceResult", record }]);
+    const fatigue = voiced({ source: "live", kind: "signal", sign: "fatigue", level: "consider", also: [], issues: [] });
+    expect(recommend(fatigue).drips[0].product.id).toBe("powerpack");
+    expect(recommend(fatigue).drips[0].reasons).toContain("Your voice check suggests you may be fatigued");
+    expect(recommend(fatigue).ongoing.length).toBeGreaterThan(0);
+    expect(confirmedConcerns(fatigue)).toEqual(["low energy"]);
+    const dry = voiced({ source: "live", kind: "signal", sign: "dehydration", level: "moderate", also: ["fatigue"], issues: [] });
+    expect(recommend(dry).drips[0].product.id).toBe("hydration");
+    expect(recommend(dry).drips[0].reasons).toContain("Your voice check suggests you may be dehydrated");
+    expect(confirmedConcerns(dry)).toEqual(["thirst", "low energy"]);
+    const faint = voiced({ source: "live", kind: "signal", sign: "fatigue", level: "low", also: [], issues: [] });
+    expect(recommend(faint).drips[0].reasons).toEqual(["A simple place to start this morning"]);
   });
 });
 

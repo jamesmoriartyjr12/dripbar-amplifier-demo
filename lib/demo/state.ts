@@ -2,7 +2,7 @@ import { promotesQuestion, type SignalLevel } from "@/lib/amplifier/interpret";
 import { BASE_QUESTIONS, QUESTIONS, SIGNS, type QuestionId, type SignSlug } from "@/lib/amplifier/signs";
 import { OTHER_SYMPTOMS, type AddOnId, type ProductId, type SymptomId } from "./content";
 import { DEFAULT_LOCATION, locationById, type DripLocation } from "./locations";
-import { recommend } from "./recommend";
+import { recommend, voiceSigns } from "./recommend";
 
 export type Scenario =
   | "voice-fatigue"
@@ -295,7 +295,13 @@ export function reducer(state: DemoState, action: Action): DemoState {
     case "typeInstead":
       return { ...state, typedInstead: true, voice: null, step: "safety", answers: clearedAnswers(state) };
     case "voiceResult":
-      return { ...state, voice: action.record, step: "safety", answers: clearedAnswers(state) };
+      // A usable voice result goes straight to matched drips; otherwise the quick questions fill in.
+      return {
+        ...state,
+        voice: action.record,
+        step: action.record.kind === "signal" ? "recommended" : "questions",
+        answers: clearedAnswers(state),
+      };
     case "answer":
       return {
         ...state,
@@ -323,6 +329,9 @@ export function reducer(state: DemoState, action: Action): DemoState {
       if (state.step === "safety") {
         return { ...state, step: "landing" };
       }
+      if (state.voice && (state.step === "questions" || (state.step === "recommended" && state.voice.kind === "signal"))) {
+        return { ...state, step: "landing" };
+      }
       const previous = BACK[state.step];
       return previous ? { ...state, step: previous } : state;
     }
@@ -344,6 +353,10 @@ export function confirmedConcerns(state: DemoState): string[] {
   const concerns: string[] = [];
   for (const id of questionOrder(state)) {
     if (questions[id] === true) concerns.push(QUESTIONS[id].concern);
+  }
+  for (const sign of voiceSigns(state)) {
+    const promoted = SIGNS[sign].promotes;
+    if (questions[promoted] !== false && !concerns.includes(QUESTIONS[promoted].concern)) concerns.push(QUESTIONS[promoted].concern);
   }
   if (symptoms.includes("low-energy") && !concerns.includes("low energy")) concerns.push("low energy");
   for (const symptom of OTHER_SYMPTOMS) {
@@ -367,10 +380,11 @@ function joinList(items: string[]): string {
 
 export function intakeSummary(state: DemoState): string {
   const concerns = confirmedConcerns(state);
-  const fluids = state.safety.keepsLiquidsDown ? "Can keep fluids down." : "Fluids status not confirmed.";
-  if (concerns.length === 0) return `${fluids} No main concerns selected.`;
-  if (concerns.length === 1) return `${fluids} Main concern is ${concerns[0]}.`;
-  return `${fluids} Main concerns are ${joinList(concerns)}.`;
+  const asked = state.safety.keepsLiquidsDown;
+  const fluids = asked === null ? "" : asked ? "Can keep fluids down. " : "Fluids status not confirmed. ";
+  if (concerns.length === 0) return `${fluids}No main concerns selected.`;
+  if (concerns.length === 1) return `${fluids}Main concern is ${concerns[0]}.`;
+  return `${fluids}Main concerns are ${joinList(concerns)}.`;
 }
 
 /** The promoted question the customer answered "yes" to. */

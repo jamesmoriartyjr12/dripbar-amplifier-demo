@@ -50,6 +50,15 @@ function syntheticLevel(t: number) {
 
 type MicSource = "pending" | "real" | "simulated";
 
+const THINKING_LINES = [
+  "Analyzing your voice",
+  "Compiling voice signals",
+  "Matching biomarkers",
+  "Checking pace and pauses",
+  "Matching you to drips",
+];
+const THINKING_STEP_MS = 1800;
+
 /** Orb level above which a frame counts as speech; below it is room noise between words. */
 const VOICED_LEVEL = 0.25;
 
@@ -60,12 +69,25 @@ export function Capture({ state, dispatch }: Props) {
   const [voiced, setVoiced] = useState(0);
   const [micSource, setMicSource] = useState<MicSource>("pending");
   const [result, setResult] = useState<VoiceRecord | null>(null);
+  const [thinkingStep, setThinkingStep] = useState(0);
   const recordingRef = useRef<Recording | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const mode = state.captureMode;
   const live = mode === "live";
   const info = scenarioInfo(state.scenario);
   const transcript = SAMPLE_TRANSCRIPTS[info.sign];
+
+  useEffect(() => {
+    if (phase !== "thinking") return;
+    const timer = setInterval(
+      () =>
+        setThinkingStep((step) =>
+          Math.min(step + 1, THINKING_LINES.length - 1),
+        ),
+      THINKING_STEP_MS,
+    );
+    return () => clearInterval(timer);
+  }, [phase]);
 
   useEffect(() => {
     let cancelled = false;
@@ -244,8 +266,7 @@ export function Capture({ state, dispatch }: Props) {
       : "Recording";
 
   let line: string;
-  if (phase === "thinking")
-    line = live ? "Sending to Amplifier Health" : "Putting it together";
+  if (phase === "thinking") line = THINKING_LINES[thinkingStep];
   else if (micSource === "pending" && mode !== "sample")
     line = "Opening your microphone";
   else if (!checksDone(voiced)) line = currentCheck(voiced).doing;
@@ -299,7 +320,11 @@ export function Capture({ state, dispatch }: Props) {
           <TypedParagraph
             id="capture-title"
             greeting={sentence}
-            rest="Let's run a quick safety check, then I'll build your protocol."
+            rest={
+              result?.kind === "signal"
+                ? "I matched a few drips to what I heard."
+                : "A few quick questions will fill in the rest."
+            }
           />
           <span className={`label-tag voice-tag${live ? " live" : ""}`}>
             {tag}
@@ -315,7 +340,7 @@ export function Capture({ state, dispatch }: Props) {
             className="btn btn-primary btn-block"
             onClick={() => dispatch({ type: "voiceResult", record: result })}
           >
-            Continue
+            {result.kind === "signal" ? "See my matches" : "Continue"}
           </button>
         </div>
       ) : (

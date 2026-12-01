@@ -128,7 +128,7 @@ export function Landing({ state, dispatch }: Props) {
         id="landing-title"
         greeting={state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
         rest={
-          "Tired? Run\u00a0down? Feeling great? Tell me how you're doing and I'll take it from there."
+          "Tired and Run\u00a0Down? Tell me how you're feeling and I'll build your protocol."
         }
       />
 

@@ -74,8 +74,7 @@ export function Questions({ state, dispatch }: Props) {
           {state.voice.source === "live" ? "Live analysis" : "Demo sample · simulated"}
         </span>
       ) : null}
-      <Heading>{typed ? "Tell us how you're feeling this morning" : "A few quick questions"}</Heading>
-      <p className="lede">{promoted ? "Let's start here." : "Answer what applies. It takes a few seconds."}</p>
+      <Heading className="sr-only">{typed ? "Tell us how you're feeling" : "A few quick questions"}</Heading>
 
       <div className="stack">
         {typed ? (

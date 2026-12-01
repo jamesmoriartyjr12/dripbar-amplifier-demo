@@ -84,7 +84,7 @@ export function Landing({ state, dispatch }: Props) {
   const rest = state.firstName
     ? "Tired and Run\u00a0Down? Tell me how you're feeling and I'll build your protocol."
     : "Tell me how you're feeling and I'll build your protocol.";
-  const tilesDelay = reduceMotion ? 0 : typedRevealMs(greeting, rest) / 1000;
+  const tilesDelay = typedRevealMs(greeting, rest) / 1000;
 
   return (
     <section className="screen landing" aria-labelledby="landing-title">
@@ -152,7 +152,7 @@ export function Landing({ state, dispatch }: Props) {
       <motion.ul
         className="addons"
         aria-label="Quick shot add-ons"
-        initial="hidden"
+        initial={reduceMotion ? false : "hidden"}
         animate="shown"
         variants={{
           hidden: {},

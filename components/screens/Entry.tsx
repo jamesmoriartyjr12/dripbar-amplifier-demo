@@ -126,9 +126,15 @@ export function Landing({ state, dispatch }: Props) {
 
       <TypedParagraph
         id="landing-title"
-        greeting={state.firstName ? `Hey, ${state.firstName}!` : "Hey there!"}
+        greeting={
+          state.firstName
+            ? `Hey, ${state.firstName}!`
+            : "Tired and Run\u00a0Down?"
+        }
         rest={
-          "Tired and Run\u00a0Down? Tell me how you're feeling and I'll build your protocol."
+          state.firstName
+            ? "Tired and Run\u00a0Down? Tell me how you're feeling and I'll build your protocol."
+            : "Tell me how you're feeling and I'll build your protocol."
         }
       />
 

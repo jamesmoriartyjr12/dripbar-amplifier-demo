@@ -1,233 +1,164 @@
-import type { CSSProperties, ReactNode } from "react";
-import type { SignalLevel, VoiceMeasures } from "@/lib/amplifier/interpret";
-import { SIGNS } from "@/lib/amplifier/signs";
+import type { CSSProperties } from "react";
+import type { VoiceMeasures } from "@/lib/amplifier/interpret";
 
-const METER_LEVELS: SignalLevel[] = ["low", "consider", "moderate", "elevated"];
+type Art = "wave" | "arcs" | "cone";
 
-const LEVEL_SHORT: Record<SignalLevel, string> = {
-  none: "Normal",
-  low: "Low",
-  consider: "Mild",
-  moderate: "Moderate",
-  elevated: "Elevated",
-  inconclusive: "Unclear",
-};
-
-/** Biomarker groups for the ring gauges. Ids are Amplifier's extended-metric ids. */
-const BUCKETS = [
+/** Biomarker groups shown as tiles. Ids are Amplifier's extended-metric ids. */
+const BUCKETS: { id: string; art: Art; name: string; ids: string[]; ends?: [string, string] }[] = [
   {
-    icon: "energy",
+    id: "energy",
+    art: "wave",
     name: "Energy & rest",
     ids: ["energy-level", "fatigue", "sleep-disturbance", "motivation"],
+    ends: ["Drained", "Energized"],
   },
   {
-    icon: "mood",
+    id: "mood",
+    art: "arcs",
     name: "Stress & mood",
     ids: ["anxious-mood", "tension", "stress-resilience", "vad-valence"],
   },
   {
-    icon: "focus",
+    id: "focus",
+    art: "cone",
     name: "Focus & drive",
     ids: ["concentration", "psychomotor-state", "burnout"],
+    ends: ["Scattered", "Focused"],
   },
 ];
 
-const ICONS: Record<string, ReactNode> = {
-  energy: <path d="M13 2 5 13h6l-1 9 8-11h-6l1-9Z" />,
-  mood: (
-    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
-  ),
-  focus: (
-    <>
-      <circle cx="12" cy="12" r="7.5" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-};
+const TIERS = ["Low", "Fair", "Good", "Optimal"];
+const tier = (value: number) => (value >= 80 ? 3 : value >= 60 ? 2 : value >= 40 ? 1 : 0);
 
-const tone = (value: number) =>
-  value >= 60 ? "good" : value >= 40 ? "fair" : "low";
-const order = (index: number) => ({ "--i": index }) as CSSProperties;
 const average = (values: number[]) =>
-  values.length
-    ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
-    : null;
+  values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
 
-function ScoreBars({ value }: { value: number }) {
-  const lit = value >= 60 ? 3 : value >= 40 ? 2 : 1;
+const W = 340;
+
+function Wave({ value }: { value: number }) {
+  const mid = 40;
+  const x0 = 8;
+  const strands: [number, number][] = [
+    [1, 28],
+    [2, 24],
+    [2, -18],
+    [3, 20],
+    [3, -14],
+    [4, 12],
+  ];
+  const path = (n: number, amp: number) => {
+    let d = "";
+    for (let i = 0; i <= 120; i++) {
+      const t = i / 120;
+      const x = x0 + (W - 2 * x0) * t;
+      const y = mid - amp * Math.sin(Math.PI * n * t) * (0.55 + 0.45 * Math.sin(Math.PI * t));
+      d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    return d;
+  };
   return (
-    <svg viewBox="0 0 12 10" width="12" height="10" aria-hidden="true">
-      {[0, 1, 2].map((bar) => (
-        <rect
-          key={bar}
-          x={bar * 4.2}
-          y={6 - bar * 3}
-          width="2.8"
-          height={4 + bar * 3}
-          rx="0.8"
-          fill="currentColor"
-          opacity={bar < lit ? 1 : 0.25}
-        />
+    <svg className="vtile-art" viewBox={`0 0 ${W} 80`} aria-hidden="true">
+      <line className="vtile-axis" x1={0} y1={mid} x2={W} y2={mid} />
+      {strands.map(([n, amp]) => (
+        <path key={`${n}${amp}`} className="vtile-line" d={path(n, amp)} />
       ))}
+      <circle className="vtile-node" cx={x0} cy={mid} r={7} />
+      <circle className="vtile-node" cx={W - x0} cy={mid} r={5.5} />
+      <circle className="vtile-mark" cx={x0 + (W - 2 * x0) * (value / 100)} cy={mid} r={10} />
     </svg>
   );
 }
 
-function Ring({
-  icon,
-  name,
-  value,
-  index,
-}: {
-  icon: string;
-  name: string;
-  value: number;
-  index: number;
-}) {
-  const r = 26;
-  const length = 2 * Math.PI * r;
+function Arcs({ lit }: { lit: number }) {
+  const base = 74;
+  const x0 = 10;
+  const stops = [10, 120, 230, 330];
+  const dots: number[] = [];
+  for (let x = 24; x < 330; x += 16) dots.push(x);
   return (
-    <li className={`vdata-ring ${tone(value)}`} style={order(index)}>
-      <span className="vdata-frame">
-        <svg
-          viewBox="0 0 64 64"
-          width="64"
-          height="64"
-          role="img"
-          aria-label={`${name} ${value} out of 100`}
-        >
-          <circle className="vdata-ring-track" cx="32" cy="32" r={r} />
-          <circle
-            className="vdata-ring-fill"
-            cx="32"
-            cy="32"
-            r={r}
-            strokeDasharray={length}
-            style={
-              {
-                "--dash": `${length * (1 - value / 100)}`,
-                "--len": `${length}`,
-              } as CSSProperties
-            }
+    <svg className="vtile-art" viewBox={`0 0 ${W} 80`} aria-hidden="true">
+      {stops.slice(1).map((x, i) => {
+        const r = (x - x0) / 2;
+        return (
+          <path
+            key={x}
+            className={`vtile-line${i + 1 === lit ? " lit" : " dim"}`}
+            d={`M${x0} ${base} A ${r} ${Math.min(r, 70)} 0 0 1 ${x} ${base}`}
           />
-        </svg>
-        <svg
-          className="vdata-ring-icon"
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          {ICONS[icon]}
-        </svg>
-      </span>
-      <span className="vdata-ring-name">{name}</span>
-      <span className="vdata-score">
-        <ScoreBars value={value} />
-        <b>{value}</b> / 100
-      </span>
-    </li>
+        );
+      })}
+      {dots.map((x) => (
+        <circle key={x} className="vtile-dot" cx={x} cy={base} r={2.2} />
+      ))}
+      {stops.map((x, i) =>
+        i === lit ? (
+          <circle key={x} className="vtile-mark" cx={x} cy={base} r={10} />
+        ) : (
+          <circle key={x} className="vtile-node" cx={x} cy={base} r={6} />
+        ),
+      )}
+    </svg>
   );
 }
 
-/** Charts of what Amplifier measured, shown above the matched drips so the source reads as real. */
-export function VoiceData({
-  measures,
-  live,
-}: {
-  measures: VoiceMeasures;
-  live: boolean;
-}) {
-  const byId = new Map(
-    measures.biomarkers.map((biomarker) => [biomarker.id, biomarker]),
+function Cone({ value }: { value: number }) {
+  const cx = W / 2;
+  return (
+    <svg className="vtile-art" viewBox={`0 0 ${W} 80`} aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => (
+        <ellipse key={i} className="vtile-line" cx={cx} cy={8 + i * 6.6} rx={120 - i * 11.5} ry={4 + (9 - i) * 0.45} />
+      ))}
+      <line className="vtile-axis" x1={cx} y1={2} x2={cx} y2={78} />
+      <circle className="vtile-mark" cx={cx} cy={8 + 6.6 * 9 * (1 - value / 100)} r={10} />
+    </svg>
   );
-  const rings = BUCKETS.flatMap((bucket) => {
-    const value = average(
-      bucket.ids.flatMap((id) => byId.get(id)?.value ?? []),
-    );
-    return value === null
-      ? []
-      : [{ icon: bucket.icon, name: bucket.name, value }];
+}
+
+/** Amplifier's wellness biomarkers as a compact swipeable row above the matched drips. */
+export function VoiceData({ measures, live }: { measures: VoiceMeasures; live: boolean }) {
+  const byId = new Map(measures.biomarkers.map((biomarker) => [biomarker.id, biomarker]));
+  const tiles = BUCKETS.flatMap((bucket) => {
+    const value = average(bucket.ids.flatMap((id) => byId.get(id)?.value ?? []));
+    return value === null ? [] : [{ ...bucket, value, lit: tier(value) }];
   });
-  const flagged = measures.signs.filter(
-    (entry) => METER_LEVELS.indexOf(entry.level) >= 1,
-  ).length;
-  const source = live
-    ? `Live · Amplifier Health${measures.model ? ` · ${measures.model}` : ""}`
-    : "Demo sample · simulated values";
+  if (!tiles.length) return null;
 
   return (
-    <section className="vdata" aria-label="What your voice check measured">
-      {measures.signs.length ? (
-        <figure className="vdata-card-glass">
-          <figcaption className="vdata-title">
-            Voice signals
-            <span className="vdata-pill">
-              <b>{flagged}</b> of {measures.signs.length} flagged
+    <section className="vdata" aria-label="Your wellness biomarkers">
+      <ul className="vtiles">
+        {tiles.map((tile, index) => (
+          <li
+            key={tile.id}
+            className={`vtile vtile-${tile.id}`}
+            style={{ "--i": index } as CSSProperties}
+            aria-label={`${tile.name}: ${tile.value} out of 100, ${TIERS[tile.lit]}`}
+          >
+            <span className="vtile-name">{tile.name}</span>
+            <span className="vtile-score" aria-hidden="true">
+              <b>
+                {tile.value}
+                <small>/100</small>
+              </b>
+              <span>{TIERS[tile.lit]}</span>
             </span>
-          </figcaption>
-          <ul className="vdata-signals">
-            {measures.signs.map((entry, row) => {
-              const filled = METER_LEVELS.indexOf(entry.level) + 1;
-              return (
-                <li
-                  key={entry.sign}
-                  className={filled >= 3 ? "flag" : filled === 2 ? "watch" : ""}
-                >
-                  <span className="vdata-signal-name">
-                    {SIGNS[entry.sign].label}
-                  </span>
-                  <span
-                    className="vdata-meter"
-                    role="img"
-                    aria-label={`${SIGNS[entry.sign].label}: ${LEVEL_SHORT[entry.level]}`}
-                  >
-                    {METER_LEVELS.map((level, index) => (
-                      <span
-                        key={level}
-                        className={index < filled ? "on" : ""}
-                        style={order(row * 2 + index)}
-                      />
-                    ))}
-                  </span>
-                  <span className="vdata-signal-level">
-                    {LEVEL_SHORT[entry.level]}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </figure>
-      ) : null}
-
-      {rings.length ? (
-        <figure className="vdata-card-glass">
-          <figcaption className="vdata-title">Wellness biomarkers</figcaption>
-          <ul className="vdata-rings">
-            {rings.map((ring, index) => (
-              <Ring
-                key={ring.name}
-                icon={ring.icon}
-                name={ring.name}
-                value={ring.value}
-                index={index}
-              />
-            ))}
-          </ul>
-        </figure>
-      ) : null}
-
-      <p className="vdata-source">
-        <span
-          className={`vdata-dot${live ? " live" : ""}`}
-          aria-hidden="true"
-        />
-        {source} · Not a diagnosis
-      </p>
+            {tile.art === "wave" ? (
+              <Wave value={tile.value} />
+            ) : tile.art === "arcs" ? (
+              <Arcs lit={tile.lit} />
+            ) : (
+              <Cone value={tile.value} />
+            )}
+            <span className="vtile-ends" aria-hidden="true">
+              {(tile.ends ?? TIERS).map((end, i) => (
+                <span key={end} className={!tile.ends && i === tile.lit ? "on" : undefined}>
+                  {end}
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {live ? null : <p className="vdata-source">Demo sample · simulated values</p>}
     </section>
   );
 }

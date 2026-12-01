@@ -30,8 +30,8 @@ export type Source = "sample" | "live";
 export type CaptureMode = "sample" | "mic" | "live";
 
 export type VoiceRecord =
-  | { source: Source; kind: "signal"; sign: SignSlug; level: SignalLevel; issues: string[] }
-  | { source: Source; kind: "unsuitable"; sign: SignSlug; level: SignalLevel | null; issues: string[] }
+  | { source: Source; kind: "signal"; sign: SignSlug; level: SignalLevel; also: SignSlug[]; issues: string[] }
+  | { source: Source; kind: "unsuitable"; level: SignalLevel | null; issues: string[] }
   | { source: Source; kind: "timeout"; sign: SignSlug }
   | { source: "live"; kind: "failed"; status: string; message: string };
 
@@ -45,7 +45,6 @@ export interface SafetyAnswers {
 export interface DemoState {
   scenario: Scenario;
   liveEnabled: boolean;
-  presenterKey: string;
   /** Nearest DRIPBaR (geolocation, ?loc=, or the default). Kept across restarts. */
   locationId: string;
   /** Distance to that location from the visitor's geolocation; null when pinned or unknown. */
@@ -107,7 +106,7 @@ const EMPTY_SAFETY: SafetyAnswers = {
   emergencySymptoms: null,
 };
 
-function journey(): Omit<DemoState, "scenario" | "liveEnabled" | "presenterKey" | "locationId" | "distanceKm" | "firstName"> {
+function journey(): Omit<DemoState, "scenario" | "liveEnabled" | "locationId" | "distanceKm" | "firstName"> {
   return {
     step: "landing",
     slot: null,
@@ -127,7 +126,6 @@ export function initialState(): DemoState {
     ...journey(),
     scenario: "voice-fatigue",
     liveEnabled: false,
-    presenterKey: "",
     locationId: DEFAULT_LOCATION.id,
     distanceKm: null,
     firstName: null,
@@ -158,10 +156,23 @@ export function currentLocation(state: DemoState): DripLocation {
 export function sampleVoiceRecord(scenario: Scenario): VoiceRecord {
   const info = scenarioInfo(scenario);
   if (info.sample === "unsuitable") {
-    return { source: "sample", kind: "unsuitable", sign: info.sign, level: "inconclusive", issues: ["high_background_noise"] };
+    return { source: "sample", kind: "unsuitable", level: "inconclusive", issues: ["high_background_noise"] };
   }
   if (info.sample === "timeout") return { source: "sample", kind: "timeout", sign: info.sign };
-  return { source: "sample", kind: "signal", sign: info.sign, level: "consider", issues: [] };
+  return { source: "sample", kind: "signal", sign: info.sign, level: "consider", also: [], issues: [] };
+}
+
+/** The one line shown after the voice check, e.g. "Sounds like you may be dehydrated and fatigued." */
+export function voiceSentence(record: VoiceRecord): string {
+  if (record.kind === "signal") {
+    if (promotesQuestion(record)) {
+      return `Sounds like you may be ${joinList([record.sign, ...record.also].map((sign) => SIGNS[sign].feeling))}.`;
+    }
+    if (record.level === "low") return `Sounds like you may be a little ${SIGNS[record.sign].feeling}.`;
+    return "Sounds like you're doing pretty well.";
+  }
+  if (record.kind === "unsuitable") return "I couldn't quite hear you, so let's go through a few quick questions.";
+  return "I couldn't finish listening this time, so let's go through a few quick questions.";
 }
 
 export type SafetyRoute = "emergency" | "medical" | "continue";
@@ -175,7 +186,6 @@ export function routeSafety(safety: SafetyAnswers): SafetyRoute {
 export type Action =
   | { type: "setScenario"; scenario: Scenario }
   | { type: "setLiveEnabled"; enabled: boolean }
-  | { type: "setPresenterKey"; key: string }
   | { type: "setLocation"; locationId: string; distanceKm?: number | null }
   | { type: "setName"; firstName: string | null }
   | { type: "startCheckIn" }
@@ -253,8 +263,6 @@ export function reducer(state: DemoState, action: Action): DemoState {
       return { ...state, ...journey(), scenario: action.scenario };
     case "setLiveEnabled":
       return { ...state, liveEnabled: action.enabled };
-    case "setPresenterKey":
-      return { ...state, presenterKey: action.key };
     case "setLocation": {
       const location = locationById(action.locationId);
       return location ? { ...state, locationId: location.id, distanceKm: action.distanceKm ?? null } : state;

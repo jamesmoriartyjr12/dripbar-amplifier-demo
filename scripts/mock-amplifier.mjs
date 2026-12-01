@@ -1,7 +1,7 @@
 // Local stand-in for the Amplifier API so the live path can be exercised without credentials.
 // Usage: node scripts/mock-amplifier.mjs [port]
 // Behavior is chosen by the API key the app sends:
-//   any key        -> job runs once, then finishes with the sign at level "consider"
+//   any key        -> job runs once, then finishes like the pulse model: dehydration "moderate", fatigue "consider"
 //   "mock-bad-key" -> 401 UNAUTHORIZED
 //   "mock-noisy"   -> finishes with audio_quality issue high_background_noise
 //   "mock-failed"  -> job ends with status "failed"
@@ -41,18 +41,18 @@ createServer(async (req, res) => {
     return send(res, 401, { code: "UNAUTHORIZED", message: "Invalid credentials.", status: 401 });
   }
 
-  const analyze = req.url?.match(/^\/v2\/signs\/([a-z-]+)\/analyze$/);
+  const analyze = req.url?.match(/^\/v2\/models\/([a-z-]+)\/analyze$/);
   if (req.method === "POST" && analyze) {
     const body = await readBody(req);
     const wav = wavDuration(body);
-    const sign = analyze[1];
+    const model = analyze[1];
     const id = randomUUID();
-    jobs.set(id, { sign, key, polls: 0 });
-    console.log(`analyze sign=${sign} bytes=${body.length} wav=${JSON.stringify(wav)}`);
+    jobs.set(id, { key, polls: 0 });
+    console.log(`analyze model=${model} bytes=${body.length} wav=${JSON.stringify(wav)}`);
     if (wav && wav.seconds < 15) {
       return send(res, 400, { code: "AUDIO_TOO_SHORT", message: "Submit at least 15 seconds.", status: 400 });
     }
-    return send(res, 200, { job_id: id, status: "queued", result: null, job_type: "sign", sign_name: sign });
+    return send(res, 200, { job_id: id, status: "queued", result: null, job_type: "model", model_name: model });
   }
 
   const poll = req.url?.match(/^\/v2\/jobs\/([A-Za-z0-9-]+)$/);
@@ -70,7 +70,13 @@ createServer(async (req, res) => {
       job_id: poll[1],
       status: "done",
       result: {
-        signal: { name: job.sign, label: job.sign, score: 0.55, level: "consider", flagged: true, recommended_action: "consider" },
+        signals: [
+          { name: "dehydration", label: "Dehydration", score: 0.61, level: "moderate", flagged: true },
+          { name: "fatigue", label: "Fatigue", score: 0.42, level: "consider", flagged: true },
+          { name: "stress", label: "Stress", score: 0.05, level: "none", flagged: false },
+          { name: "anxiety", label: "Anxiety", score: 0.04, level: "none", flagged: false },
+          { name: "mood-disruption", label: "Mood Disruption", score: 0.02, level: "none", flagged: false },
+        ],
         audio_quality: { issues, voice_percentage: 80, audio_clarity: 72 },
       },
     });

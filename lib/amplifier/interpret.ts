@@ -1,3 +1,5 @@
+import { isSignSlug, type SignSlug } from "./signs";
+
 export type SignalLevel =
   "none" | "low" | "consider" | "moderate" | "elevated" | "inconclusive";
 
@@ -16,6 +18,9 @@ export interface AmplifierJob {
   job_id: string;
   status: JobStatus;
   result: {
+    /** Model jobs (`/v2/models/{model}/analyze`) score several signs at once. */
+    signals?: AmplifierSignal[];
+    /** Single-sign jobs (`/v2/signs/{sign}/analyze`). */
     signal?: AmplifierSignal;
     audio_quality?: { issues?: string[] };
   } | null;
@@ -24,20 +29,31 @@ export interface AmplifierJob {
 /**
  * The only shape that crosses from the server adapter to the browser.
  * Raw scores, narratives and vocal features stay on the server.
+ * `sign` is the strongest of the demo's signs; `also` lists other signs flagged at "consider" or above.
  */
 export type VoiceAnalysis =
   | { kind: "pending"; status: "queued" | "running" }
-  | { kind: "signal"; level: SignalLevel; issues: string[] }
+  | {
+      kind: "signal";
+      sign: SignSlug;
+      level: SignalLevel;
+      also: SignSlug[];
+      issues: string[];
+    }
   | { kind: "unsuitable"; level: SignalLevel | null; issues: string[] }
   | { kind: "failed"; status: string; message: string };
 
-const ROUTABLE_LEVELS: SignalLevel[] = [
-  "none",
-  "low",
-  "consider",
-  "moderate",
-  "elevated",
-];
+const LEVEL_RANK: Record<SignalLevel, number> = {
+  inconclusive: -1,
+  none: 0,
+  low: 1,
+  consider: 2,
+  moderate: 3,
+  elevated: 4,
+};
+
+const isFlaggedLevel = (level: SignalLevel) =>
+  LEVEL_RANK[level] >= LEVEL_RANK.consider;
 
 export function interpretJob(job: AmplifierJob): VoiceAnalysis {
   if (job.status === "queued" || job.status === "running") {
@@ -58,19 +74,39 @@ export function interpretJob(job: AmplifierJob): VoiceAnalysis {
     };
   }
 
-  const signal = job.result?.signal;
+  const all =
+    job.result?.signals ?? (job.result?.signal ? [job.result.signal] : []);
+  const ours = all.filter(
+    (signal): signal is AmplifierSignal & { name: SignSlug } =>
+      isSignSlug(signal.name) && signal.level in LEVEL_RANK,
+  );
   const issues = job.result?.audio_quality?.issues ?? [];
-  if (!signal || !signal.level) {
+  if (ours.length === 0) {
     return {
       kind: "failed",
       status: "job done without signal",
       message: "The job finished without a signal.",
     };
   }
-  if (issues.length > 0 || !ROUTABLE_LEVELS.includes(signal.level)) {
-    return { kind: "unsuitable", level: signal.level, issues };
+  const ranked = [...ours].sort(
+    (a, b) =>
+      LEVEL_RANK[b.level] - LEVEL_RANK[a.level] ||
+      (b.score ?? 0) - (a.score ?? 0),
+  );
+  const top = ranked[0];
+  if (issues.length > 0 || top.level === "inconclusive") {
+    return { kind: "unsuitable", level: top.level, issues };
   }
-  return { kind: "signal", level: signal.level, issues };
+  return {
+    kind: "signal",
+    sign: top.name,
+    level: top.level,
+    also: ranked
+      .slice(1)
+      .filter((signal) => isFlaggedLevel(signal.level))
+      .map((signal) => signal.name),
+    issues,
+  };
 }
 
 /** A flagged level (consider and above) promotes the sign's question to the top of intake. */
@@ -79,9 +115,8 @@ export function promotesQuestion(
 ): boolean {
   return (
     analysis?.kind === "signal" &&
-    (analysis.level === "consider" ||
-      analysis.level === "moderate" ||
-      analysis.level === "elevated")
+    !!analysis.level &&
+    isFlaggedLevel(analysis.level)
   );
 }
 

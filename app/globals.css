@@ -1619,6 +1619,28 @@ a {
   margin-top: 12px;
 }
 
+.voice-screen[data-phase="done"] .voice-glow {
+  opacity: 1;
+}
+
+.voice-result {
+  position: relative;
+  margin-top: 28px;
+}
+
+.voice-result .typed-thread {
+  margin: 0;
+}
+
+.voice-result p.typed-line {
+  display: block;
+  margin-top: 12px;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+  opacity: 0.65;
+}
+
 .thinking-panel {
   position: relative;
   margin: 18px -20px 0;

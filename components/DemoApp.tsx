@@ -23,12 +23,10 @@ import { EmergencyStop, Landing, MedicalStop, Safety } from "./screens/Entry";
 import { Capture, Consent } from "./screens/Voice";
 import { Booked, Booking, Questions, Recommended } from "./screens/Results";
 
-const KEY_STORAGE = "dripbar-demo-presenter-key";
-
 /**
  * Demo switches live in the URL so nothing presenter-facing shows up for customers:
  * ?scenario=fatigue|dehydration|stress|anxiety|mood-disruption|unsuitable|timeout|typed
- * ?live=1 offers real recording when the server has Amplifier credentials and presenter access.
+ * Real recording and Amplifier analysis run whenever the server has credentials; ?live=0 keeps demo mode.
  * ?name=<first name> personalizes the greeting (sanitized; "Hi there" without it).
  * ?loc=<location id> pins the clinic (otherwise browser geolocation picks the nearest, else the default).
  * ?orb=1..4 picks the orb design.
@@ -75,22 +73,8 @@ export function DemoApp() {
       );
     }
 
-    // The key travels in the fragment, which browsers never send to servers or in Referer headers.
-    const key = new URLSearchParams(url.hash.slice(1)).get("key");
-    if (key !== null || url.searchParams.has("key")) {
-      if (key) sessionStorage.setItem(KEY_STORAGE, key);
-      url.searchParams.delete("key");
-      url.hash = "";
-      window.history.replaceState(null, "", url);
-    }
-    const presenterKey = (key || sessionStorage.getItem(KEY_STORAGE)) ?? "";
-    if (presenterKey) dispatch({ type: "setPresenterKey", key: presenterKey });
-
-    if (url.searchParams.get("live") === "1") {
-      fetch("/api/amplifier/status", {
-        cache: "no-store",
-        headers: presenterKey ? { "x-presenter-key": presenterKey } : {},
-      })
+    if (url.searchParams.get("live") !== "0") {
+      fetch("/api/amplifier/status", { cache: "no-store" })
         .then((response) => response.json())
         .then((status: { live?: boolean }) => {
           if (status.live === true)

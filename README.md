@@ -21,7 +21,7 @@ npm run lint
 
 ## Hosted demo
 
-The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted build sets no secrets, so it runs in demo mode: Amplifier credentials aren't configured there, the live routes answer "not configured", and the recording uses the on-device simulated result. To turn live mode on for the hosted app you would add `AMPLIFIER_ACCOUNT_ID`, `AMPLIFIER_API_KEY` and `DEMO_PRESENTER_KEY` as app secrets; without the presenter key, live stays off.
+The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted app reads `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` as app secrets. Until both have values it runs in demo mode with the on-device simulated result. Once they're set, every visitor who taps **I'm feeling…** gets a consent screen and a real Amplifier analysis.
 
 ## Hidden demo switches
 
@@ -34,7 +34,7 @@ Nothing presenter-facing appears in the customer UI. Use URL parameters instead:
 | `/?scenario=unsuitable` | Sample with a background-noise issue, falls back to the standard questions |
 | `/?scenario=timeout` | Sample that times out, falls back to the standard questions |
 | `/?scenario=typed` | Typed intake only (no voice step) |
-| `/?live=1` | Offers real recording when live analysis is configured (below) |
+| `/?live=0` | Forces demo mode even when Amplifier credentials are set (no credits spent) |
 | `/?name=James` | Personalizes the greeting ("Hey, James!", followed by "Tired and Run Down? …"), as an ad link would pass it. Without it there is no greeting; the line opens with "Tired and Run Down?". First word only, letters, apostrophes and hyphens, capped at 24 characters; without it the greeting is "Hey there!" |
 | `/?loc=naples` | Pins the clinic (ids in `lib/demo/locations.ts`; aliases such as `reno`, `newport`). Without it, browser geolocation picks the nearest location, falling back to Huntington Beach if location is denied |
 | `/?orb=1a` … `1d`, `2`, `3`, `4` | Picks the orb design. Aurora (`1a`, Pearl) is the default; `1b` Sunrise, `1c` Deep glass, `1d` Halo are its variations, and `1` means `1a`. `/orbs` previews every option side by side (`/orbs?set=aurora` for just the Aurora options). Orbs live in `components/orbs/` |
@@ -64,21 +64,22 @@ Customer copy never names a sign or says the voice found anything. Recommendatio
 
 ## Optional: live Amplifier analysis
 
-**Verified with real credentials (Nov 23, 2026).** All five signs returned completed results from the real API, and the adapter matched its requests, job statuses, result fields and error bodies with no changes. The in-app live journey also ran end to end: consent, recording, polling, then the promoted question tagged Live analysis.
+**Verified with real credentials (Nov 30, 2026).** A 20-second speech clip sent through the app to the `pulse` model came back in about 10 seconds with all five signs scored, and the voice screen showed the matching sentence.
 
-1. Copy `.env.example` to `.env.local` and set **both** `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` (server-only), plus a `DEMO_PRESENTER_KEY` of your choice. Amplifier requires the `X-Account-ID` header on every request, so with only the key set the API returns 401 and the app keeps live mode off.
-2. Restart `npm run dev` and open `http://localhost:3000/?live=1#key=<your presenter key>`. Tapping **I'm feeling…** then shows a consent screen, and the recording shows a **Live analysis** tag and sends the recording to Amplifier instead of showing the simulated result.
-3. In live mode the customer sees a consent screen, with a **Type instead** option, before the microphone opens or any audio leaves the device. Demo mode skips it because the audio never leaves the device.
+1. Copy `.env.example` to `.env.local` and set **both** `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` (server-only). Amplifier requires the `X-Account-ID` header on every request, so with only the key set the API returns 401 and the app keeps live mode off.
+2. Restart `npm run dev` and open `http://localhost:3000`. Live mode turns on by itself when both are set (`?live=0` turns it off). Tapping **I'm feeling…** shows a consent screen, with a **Type instead** option, before the microphone opens or any audio leaves the device.
+3. After the recording, the voice screen says what Amplifier heard in one line, such as "Sounds like you may be dehydrated and fatigued.", then **Continue** leads to the safety check. The strongest flagged sign also moves its question to the top.
 
 How it works:
 
 - The browser records 22 seconds (15 seconds minimum), so a full clip clears Amplifier's 20-second recommended minimum after encoding. It encodes mono 16 kHz WAV, then stops the microphone and drops the samples.
-- `POST /api/amplifier/analyze` forwards the file as multipart `audio` to `POST /v2/signs/{sign}/analyze`, with `X-Account-ID` and `X-API-Key` added on the server.
-- The browser polls `GET /api/amplifier/jobs/{id}` (a proxy for `GET /v2/jobs/{job_id}`) every 3 seconds and gives up after 45 seconds.
-- The server reads `result.signal.level` and `result.audio_quality.issues`. It returns only an interpreted outcome, never raw scores or narratives. Audio and payloads are not logged.
+- `POST /api/amplifier/analyze` forwards the file as multipart `audio` (typed `audio/wav`; Amplifier rejects untyped uploads) to `POST /v2/models/pulse/analyze`, with `X-Account-ID` and `X-API-Key` added on the server. The `pulse` model scores fatigue, dehydration, stress, anxiety and mood disruption from one recording, for 75 credits.
+- The browser polls `GET /api/amplifier/jobs/{id}` (a proxy for `GET /v2/jobs/{job_id}`) every 3 seconds and gives up after 45 seconds. Real jobs finish in about 10 seconds.
+- The server reads `result.signals` and `result.audio_quality.issues`, ignoring signs outside the demo's five. It returns only the strongest sign, its level and any other sign flagged at `consider` or above, never raw scores or narratives. Audio and payloads are not logged.
+- `lib/demo/state.ts` (`voiceSentence`) turns that into the sentence: flagged signs read as "Sounds like you may be dehydrated", a `low` level as "a little fatigued", and `none` as "Sounds like you're doing pretty well."
 - Microphone denial, poor audio, bad credentials, failed or timed-out jobs, and the wait limit all fall back to the standard questions, showing the real status. A **Use the demo sample instead** link switches back to the labeled sample.
 
-Access is limited to the presenter. Live routes always need `DEMO_PRESENTER_KEY`, including under `npm run dev`, because request headers can't prove a request is local. Without it, live stays off. Requests must send the key: open the demo once with `?live=1#key=<value>`. The key sits after `#`, so it never reaches the server or a Referer header. It moves to session storage and is removed from the address bar. After 20 wrong keys in 15 minutes, live access is refused for every key until the window resets. `GET /api/amplifier/status` returns only `{ live }`, which is true only with the right key and credentials set. Every page sends headers that stop other sites from framing the app. Each server process allows 12 uploads and 200 polls per 15 minutes, and uploads are capped at 3 MB.
+Anyone with the link can run a live check once credentials are set, so each server process allows 12 uploads per 15 minutes and 40 per day, plus 200 polls per 15 minutes; uploads are capped at 3 MB. `GET /api/amplifier/status` returns only `{ live }`. Every page sends headers that stop other sites from framing the app.
 
 **Without credentials:** `node scripts/mock-amplifier.mjs 4010` runs a local stand-in. Start the app with `AMPLIFIER_ACCOUNT_ID=x AMPLIFIER_API_KEY=mock-good AMPLIFIER_BASE_URL=http://localhost:4010 npm run dev`. The API keys `mock-bad-key`, `mock-noisy`, `mock-failed` and `mock-slow` exercise the failure routes.
 

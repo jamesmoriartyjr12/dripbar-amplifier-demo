@@ -1,6 +1,6 @@
 import "server-only";
 import type { AmplifierJob } from "./interpret";
-import { isSignSlug, type SignSlug } from "./signs";
+import { VOICE_MODEL } from "./signs";
 
 export const DEFAULT_BASE_URL = "https://api.amplifierhealth.com";
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -105,20 +105,16 @@ function asJob(body: unknown): AmplifierJob {
   return { job_id: job.job_id, status: job.status, result: job.result ?? null };
 }
 
-export async function submitSignAnalysis(
+/** Scores the recording against every sign in the demo's model with one upstream job. */
+export async function submitVoiceAnalysis(
   config: AmplifierConfig,
-  sign: SignSlug,
   audio: Blob,
 ): Promise<AmplifierJob> {
-  if (!isSignSlug(sign))
-    throw new AmplifierError(
-      "unsupported sign",
-      "That sign is not enabled for this demo.",
-    );
   const form = new FormData();
-  form.append("audio", audio, "intake.wav");
+  // Amplifier rejects uploads without an audio content type (400 UNSUPPORTED_FORMAT).
+  form.append("audio", new Blob([audio], { type: "audio/wav" }), "intake.wav");
   return asJob(
-    await call(config, `/v2/signs/${sign}/analyze`, {
+    await call(config, `/v2/models/${VOICE_MODEL}/analyze`, {
       method: "POST",
       body: form,
     }),

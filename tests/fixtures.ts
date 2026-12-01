@@ -6,12 +6,27 @@ export function queuedJob(): AmplifierJob {
   return { job_id: JOB_ID, status: "queued", result: null };
 }
 
-export function doneJob(level = "consider", issues: string[] = []): AmplifierJob {
+/** A finished `pulse` model job: fatigue at `level`, everything else quiet unless overridden. */
+export function doneJob(level = "consider", issues: string[] = [], others: Record<string, string> = {}): AmplifierJob {
+  const signal = (name: string, label: string, lvl: string, score: number) => ({
+    name,
+    label,
+    level: lvl as never,
+    flagged: ["consider", "moderate", "elevated"].includes(lvl),
+    score,
+  });
   return {
     job_id: JOB_ID,
     status: "done",
     result: {
-      signal: { name: "fatigue", label: "Fatigue", level: level as never, flagged: true, score: 0.54 },
+      signals: [
+        signal("fatigue", "Fatigue", level, 0.54),
+        signal("stress", "Stress", others.stress ?? "none", 0.4),
+        signal("dehydration", "Dehydration", others.dehydration ?? "none", 0.3),
+        signal("mood-disruption", "Mood Disruption", others["mood-disruption"] ?? "none", 0.2),
+        signal("anxiety", "Anxiety", others.anxiety ?? "none", 0.1),
+        signal("elevated-blood-pressure", "Elevated Blood Pressure", "elevated", 0.9),
+      ],
       audio_quality: { issues },
     },
   };
@@ -21,5 +36,4 @@ export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
-export const ENV = { AMPLIFIER_ACCOUNT_ID: "acct-test", AMPLIFIER_API_KEY: "key-test", DEMO_PRESENTER_KEY: "presenter-test" };
-export const PRESENTER_HEADERS = { "x-presenter-key": ENV.DEMO_PRESENTER_KEY };
+export const ENV = { AMPLIFIER_ACCOUNT_ID: "acct-test", AMPLIFIER_API_KEY: "key-test" };

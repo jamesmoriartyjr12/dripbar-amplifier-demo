@@ -8,6 +8,9 @@ export const SIGN_SLUGS = [
 ] as const;
 export type SignSlug = (typeof SIGN_SLUGS)[number];
 
+/** Amplifier model that scores all five demo signs from one recording. */
+export const VOICE_MODEL = "pulse";
+
 export function isSignSlug(value: unknown): value is SignSlug {
   return (
     typeof value === "string" &&
@@ -52,11 +55,22 @@ export const QUESTIONS: Record<
 /** Questions asked in every path, in standard order. */
 export const BASE_QUESTIONS: QuestionId[] = ["thirst", "nausea"];
 
-export const SIGNS: Record<SignSlug, { label: string; promotes: QuestionId }> =
-  {
-    fatigue: { label: "Fatigue", promotes: "lowEnergy" },
-    dehydration: { label: "Dehydration", promotes: "thirst" },
-    stress: { label: "Stress", promotes: "stressed" },
-    anxiety: { label: "Anxiety", promotes: "tense" },
-    "mood-disruption": { label: "Mood disruption", promotes: "runDown" },
-  };
+/** `feeling` completes "Sounds like you may be …" after the voice check. */
+export const SIGNS: Record<
+  SignSlug,
+  { label: string; promotes: QuestionId; feeling: string }
+> = {
+  fatigue: { label: "Fatigue", promotes: "lowEnergy", feeling: "fatigued" },
+  dehydration: {
+    label: "Dehydration",
+    promotes: "thirst",
+    feeling: "dehydrated",
+  },
+  stress: { label: "Stress", promotes: "stressed", feeling: "stressed" },
+  anxiety: { label: "Anxiety", promotes: "tense", feeling: "anxious" },
+  "mood-disruption": {
+    label: "Mood disruption",
+    promotes: "runDown",
+    feeling: "feeling low",
+  },
+};

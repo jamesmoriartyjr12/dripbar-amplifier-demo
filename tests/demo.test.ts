@@ -12,9 +12,11 @@ import {
   reducer,
   sampleVoiceRecord,
   scenarioFromParam,
+  voiceSentence,
   type Action,
   type DemoState,
   type Scenario,
+  type VoiceRecord,
 } from "@/lib/demo/state";
 import { encodeWav, resample } from "@/lib/audio/wav";
 import { ADD_ONS, PRODUCTS, productPrice } from "@/lib/demo/content";
@@ -177,6 +179,33 @@ describe("other signs", () => {
     for (const { prompt } of Object.values(QUESTIONS)) {
       for (const word of banned) expect(prompt.toLowerCase()).not.toContain(word);
     }
+  });
+});
+
+describe("voice sentence", () => {
+  const live = (
+    sign: "fatigue" | "dehydration" | "mood-disruption",
+    level: "none" | "low" | "consider" | "moderate",
+    also: ("stress" | "fatigue")[] = [],
+  ): VoiceRecord => ({ source: "live", kind: "signal", sign, level, also, issues: [] });
+
+  it("names what Amplifier flagged in plain words", () => {
+    expect(voiceSentence(live("dehydration", "moderate"))).toBe("Sounds like you may be dehydrated.");
+    expect(voiceSentence(live("dehydration", "moderate", ["fatigue"]))).toBe("Sounds like you may be dehydrated and fatigued.");
+    expect(voiceSentence(live("mood-disruption", "consider", ["stress", "fatigue"]))).toBe(
+      "Sounds like you may be feeling low, stressed, and fatigued.",
+    );
+  });
+
+  it("softens faint results and reassures when nothing is flagged", () => {
+    expect(voiceSentence(live("fatigue", "low"))).toBe("Sounds like you may be a little fatigued.");
+    expect(voiceSentence(live("fatigue", "none"))).toBe("Sounds like you're doing pretty well.");
+  });
+
+  it("falls back to questions when the recording can't be used", () => {
+    expect(voiceSentence(sampleVoiceRecord("voice-unsuitable"))).toMatch(/couldn't quite hear you/);
+    expect(voiceSentence({ source: "live", kind: "failed", status: "x", message: "y" })).toMatch(/few quick questions/);
+    expect(voiceSentence(sampleVoiceRecord("voice-fatigue"))).toBe("Sounds like you may be fatigued.");
   });
 });
 

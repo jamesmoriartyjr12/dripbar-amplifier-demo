@@ -1,12 +1,10 @@
 import type { VoiceAnalysis } from "./interpret";
 import type { VoiceRecord } from "@/lib/demo/state";
-import type { SignSlug } from "./signs";
 
 export const POLL_INTERVAL_MS = 3000;
 export const MAX_WAIT_MS = 45_000;
 
 interface Options {
-  presenterKey?: string;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -20,7 +18,6 @@ const defaultSleep = (ms: number) =>
 function toRecord(
   analysis: VoiceAnalysis | undefined,
   fallbackStatus: string,
-  sign: SignSlug,
 ): VoiceRecord | null {
   if (!analysis)
     return {
@@ -36,15 +33,15 @@ function toRecord(
       return {
         source: "live",
         kind: "signal",
-        sign,
+        sign: analysis.sign,
         level: analysis.level,
+        also: analysis.also,
         issues: analysis.issues,
       };
     case "unsuitable":
       return {
         source: "live",
         kind: "unsuitable",
-        sign,
         level: analysis.level,
         issues: analysis.issues,
       };
@@ -70,30 +67,24 @@ async function readAnalysis(
 /** Submits one recording and polls with a bounded wait. Always resolves to a record. */
 export async function analyzeLive(
   audio: Blob,
-  sign: SignSlug,
   options: Options = {},
 ): Promise<VoiceRecord> {
   const doFetch = options.fetchImpl ?? fetch;
   const sleep = options.sleep ?? defaultSleep;
   const now = options.now ?? Date.now;
-  const headers: Record<string, string> = options.presenterKey
-    ? { "x-presenter-key": options.presenterKey }
-    : {};
   const startedAt = now();
 
   try {
     const form = new FormData();
-    form.append("sign", sign);
     form.append("audio", audio, "intake.wav");
     options.onStatus?.("uploading");
     const submitted = await doFetch("/api/amplifier/analyze", {
       method: "POST",
       body: form,
-      headers,
       signal: options.signal,
     });
     const first = await readAnalysis(submitted);
-    const done = toRecord(first.analysis, `HTTP ${submitted.status}`, sign);
+    const done = toRecord(first.analysis, `HTTP ${submitted.status}`);
     if (done || !submitted.ok)
       return (
         done ?? {
@@ -118,14 +109,10 @@ export async function analyzeLive(
       if (options.signal?.aborted) break;
       const polled = await doFetch(
         `/api/amplifier/jobs/${encodeURIComponent(first.jobId)}`,
-        {
-          headers,
-          signal: options.signal,
-          cache: "no-store",
-        },
+        { signal: options.signal, cache: "no-store" },
       );
       const body = await readAnalysis(polled);
-      const record = toRecord(body.analysis, `HTTP ${polled.status}`, sign);
+      const record = toRecord(body.analysis, `HTTP ${polled.status}`);
       if (record) return record;
       if (body.analysis?.kind === "pending")
         options.onStatus?.(body.analysis.status);

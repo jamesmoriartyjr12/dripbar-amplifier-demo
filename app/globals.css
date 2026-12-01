@@ -1747,21 +1747,6 @@ a {
   height: 12px;
 }
 
-.voice-consent {
-  width: 100%;
-  display: grid;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.voice-consent p {
-  margin: 0 0 6px;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  color: var(--ink-soft);
-  text-align: center;
-}
-
 .voice-disclosure {
   max-width: 300px;
   margin: 0;

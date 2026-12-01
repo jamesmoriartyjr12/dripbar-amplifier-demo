@@ -21,7 +21,7 @@ npm run lint
 
 ## Hosted demo
 
-The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted app reads `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` as app secrets. Until both have values it runs in demo mode with the on-device simulated result. Once they're set, every visitor who taps **I'm feeling…** gets a real Amplifier analysis after choosing to send the recording.
+The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted app reads `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` as app secrets. Until both have values it runs in demo mode with the on-device simulated result. Once they're set, every visitor who taps **I'm feeling…** gets a real Amplifier analysis when the recording stops.
 
 ## Hidden demo switches
 
@@ -67,9 +67,8 @@ Customer copy never names a sign or says the voice found anything. Recommendatio
 **Verified with real credentials (Nov 30, 2026).** A 20-second speech clip sent through the app to the `pulse` model came back in about 10 seconds with all five signs scored, and the voice screen showed the matching sentence.
 
 1. Copy `.env.example` to `.env.local` and set **both** `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` (server-only). Amplifier requires the `X-Account-ID` header on every request, so with only the key set the API returns 401 and the app keeps live mode off.
-2. Restart `npm run dev` and open `http://localhost:3000`. Live mode turns on by itself when both are set (`?live=0` turns it off). Tapping **I'm feeling…** starts recording straight away, with a line under the orb saying nothing is sent until you choose to send it.
-3. When recording stops, the screen asks before anything leaves the device: "Send this recording to our partner Amplifier Health? …" with **Send for my voice check** and **Don't send, answer questions instead**. Not sending, or closing the recording, discards the audio.
-4. While recording, a typing line above the orb and pills below it (Voice, Pitch, Loudness, Pace, Pauses, Clarity) check off as seconds of speech add up (`components/ListeningChecks.tsx`). They track how much of your voice has been captured, not results. After the recording, the voice screen says what Amplifier heard in one line, such as "Sounds like you may be dehydrated and fatigued.", then **Continue** leads to the safety check. The strongest flagged sign also moves its question to the top.
+2. Restart `npm run dev` and open `http://localhost:3000`. Live mode turns on by itself when both are set (`?live=0` turns it off). Tapping **I'm feeling…** starts recording straight away, with a line under the orb saying the recording goes to Amplifier Health when it stops. When it stops, by tapping the orb or at 22 seconds, it is sent at once. Closing the recording first sends nothing.
+3. While recording, a typing line above the orb and pills below it (Voice, Pitch, Loudness, Pace, Pauses, Clarity) check off as seconds of speech add up (`components/ListeningChecks.tsx`). They track how much of your voice has been captured, not results. After the recording, the voice screen says what Amplifier heard in one line, such as "Sounds like you may be dehydrated and fatigued.", then **Continue** leads to the safety check. The strongest flagged sign also moves its question to the top.
 
 How it works:
 

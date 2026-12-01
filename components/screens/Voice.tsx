@@ -33,8 +33,7 @@ interface Props {
   dispatch: Dispatch<Action>;
 }
 
-/** "confirm" is live mode only: the recording waits on this device until the customer chooses to send it. */
-type Phase = "listening" | "confirm" | "thinking" | "done";
+type Phase = "listening" | "thinking" | "done";
 
 function formatClock(seconds: number) {
   const whole = Math.min(99, Math.floor(seconds));
@@ -63,8 +62,6 @@ export function Capture({ state, dispatch }: Props) {
   const [result, setResult] = useState<VoiceRecord | null>(null);
   const recordingRef = useRef<Recording | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
-  const sendRef = useRef<(() => void) | null>(null);
-  const audioRef = useRef<Blob | null>(null);
   const mode = state.captureMode;
   const live = mode === "live";
   const info = scenarioInfo(state.scenario);
@@ -161,23 +158,16 @@ export function Capture({ state, dispatch }: Props) {
           if (!cancelled) simulate();
         });
     } else {
-      let stopping = false;
-      const review = async (recording: Recording) => {
-        if (stopping) return;
-        stopping = true;
+      let analyzing = false;
+      const analyze = async (recording: Recording) => {
+        if (analyzing) return;
+        analyzing = true;
         stopRef.current = null;
         cancelAnimationFrame(frame);
         recordingRef.current = null;
-        pushLevel(0);
-        audioRef.current = await recording.stop();
-        if (!cancelled) setPhase("confirm");
-      };
-      sendRef.current = async () => {
-        const audio = audioRef.current;
-        if (!audio) return;
-        sendRef.current = null;
-        audioRef.current = null;
         setPhase("thinking");
+        pushLevel(0);
+        const audio = await recording.stop();
         const record = await analyzeLive(audio, {
           signal: controller.signal,
         });
@@ -191,10 +181,10 @@ export function Capture({ state, dispatch }: Props) {
           }
           recordingRef.current = recording;
           setMicSource("real");
-          stopRef.current = () => void review(recording);
+          stopRef.current = () => void analyze(recording);
           runClock(
             () => recording.level(),
-            () => void review(recording),
+            () => void analyze(recording),
           );
         })
         .catch((error: unknown) => {
@@ -217,8 +207,6 @@ export function Capture({ state, dispatch }: Props) {
       controller.abort();
       recordingRef.current?.cancel();
       recordingRef.current = null;
-      audioRef.current = null;
-      sendRef.current = null;
     };
     // Capture runs once per visit to this step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -256,8 +244,7 @@ export function Capture({ state, dispatch }: Props) {
       : "Recording";
 
   let line: string;
-  if (phase === "confirm") line = "Got it. Ready when you are";
-  else if (phase === "thinking")
+  if (phase === "thinking")
     line = live ? "Sending to Amplifier Health" : "Putting it together";
   else if (micSource === "pending" && mode !== "sample")
     line = "Opening your microphone";
@@ -320,38 +307,7 @@ export function Capture({ state, dispatch }: Props) {
         </div>
       ) : null}
 
-      {phase === "confirm" ? (
-        <div className="voice-dock">
-          <CursorLine text={line} />
-          <VoiceOrb state="idle" />
-          <span className="timer">{formatClock(elapsed)} recorded</span>
-          <ListeningChecks voiced={voiced} stopped />
-          <div className="voice-consent">
-            <p>
-              Send this recording to our partner Amplifier Health? They score
-              your voice for signs of fatigue, dehydration, stress, anxiety and
-              mood to help tailor your protocol. It isn&apos;t a diagnosis.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-block"
-              onClick={() => sendRef.current?.()}
-            >
-              Send for my voice check
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-block"
-              onClick={() => {
-                audioRef.current = null;
-                dispatch({ type: "typeInstead" });
-              }}
-            >
-              Don&apos;t send, answer questions instead
-            </button>
-          </div>
-        </div>
-      ) : phase === "done" && result ? (
+      {phase === "done" && result ? (
         <div className="voice-dock">
           <VoiceOrb state="idle" />
           <button
@@ -389,14 +345,15 @@ export function Capture({ state, dispatch }: Props) {
               ? `${formatClock(elapsed)} / ${formatClock(clipSeconds)}`
               : mode === "mic"
                 ? `${formatClock(elapsed)} recorded · audio discarded`
-                : `${formatClock(clipSeconds)} recorded`}
+                : `${formatClock(live ? elapsed : clipSeconds)} recorded`}
           </span>
           {micSource !== "pending" || mode === "sample" ? (
             <ListeningChecks voiced={voiced} stopped={phase !== "listening"} />
           ) : null}
           {live && phase === "listening" ? (
             <p className="voice-disclosure">
-              Nothing is sent until you choose to send it.
+              Your recording goes to Amplifier Health for a voice check when you
+              stop. It isn&apos;t a diagnosis.
             </p>
           ) : null}
         </div>

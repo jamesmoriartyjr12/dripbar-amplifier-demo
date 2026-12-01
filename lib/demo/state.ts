@@ -1,4 +1,4 @@
-import { promotesQuestion, type SignalLevel } from "@/lib/amplifier/interpret";
+import { promotesQuestion, type SignalLevel, type VoiceMeasures } from "@/lib/amplifier/interpret";
 import { BASE_QUESTIONS, QUESTIONS, SIGNS, type QuestionId, type SignSlug } from "@/lib/amplifier/signs";
 import { OTHER_SYMPTOMS, type AddOnId, type ProductId, type SymptomId } from "./content";
 import { DEFAULT_LOCATION, locationById, type DripLocation } from "./locations";
@@ -29,7 +29,7 @@ export type Source = "sample" | "live";
 export type CaptureMode = "sample" | "mic" | "live";
 
 export type VoiceRecord =
-  | { source: Source; kind: "signal"; sign: SignSlug; level: SignalLevel; also: SignSlug[]; issues: string[] }
+  | { source: Source; kind: "signal"; sign: SignSlug; level: SignalLevel; also: SignSlug[]; issues: string[]; measures?: VoiceMeasures }
   | { source: Source; kind: "unsuitable"; level: SignalLevel | null; issues: string[] }
   | { source: Source; kind: "timeout"; sign: SignSlug }
   | { source: "live"; kind: "failed"; status: string; message: string };
@@ -158,7 +158,24 @@ export function sampleVoiceRecord(scenario: Scenario): VoiceRecord {
     return { source: "sample", kind: "unsuitable", level: "inconclusive", issues: ["high_background_noise"] };
   }
   if (info.sample === "timeout") return { source: "sample", kind: "timeout", sign: info.sign };
-  return { source: "sample", kind: "signal", sign: info.sign, level: "consider", also: [], issues: [] };
+  return { source: "sample", kind: "signal", sign: info.sign, level: "consider", also: [], issues: [], measures: sampleMeasures(info.sign) };
+}
+
+/** Plausible, clearly simulated measurements so demo mode shows the same data strip as a live check. */
+function sampleMeasures(sign: SignSlug): VoiceMeasures {
+  const others = (Object.keys(SIGNS) as SignSlug[]).filter((slug) => slug !== sign);
+  return {
+    seconds: 21.9,
+    voicePercent: 72,
+    features: [
+      { id: "pitch_mean", label: "Pitch", value: 168, unit: "Hz", reading: "within range" },
+      { id: "speech_rate", label: "Speech rate", value: 3.9, unit: "syl/s", reading: "within range" },
+      { id: "pause_duration_mean", label: "Pauses", value: 0.71, unit: "s", reading: "slightly elevated" },
+      { id: "voice_clarity_hnr", label: "Clarity", value: 8.6, unit: "dB", reading: "within range" },
+    ],
+    signs: [{ sign, level: "consider" }, ...others.map((slug, index) => ({ sign: slug, level: (index === 0 ? "low" : "none") as SignalLevel }))],
+    model: null,
+  };
 }
 
 /** The one line shown after the voice check, e.g. "Sounds like you may be dehydrated and fatigued." */

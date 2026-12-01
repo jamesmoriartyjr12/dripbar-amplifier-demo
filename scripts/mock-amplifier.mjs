@@ -74,6 +74,9 @@ createServer(async (req, res) => {
     return send(res, 200, {
       job_id: poll[1],
       status: "done",
+      audio_duration_seconds: 21.9,
+      model_name: "pulse",
+      model_version: "2.1.0",
       result: {
         signals: [
           { name: "dehydration", label: "Dehydration", score: 0.61, level: "moderate", flagged: true },
@@ -82,7 +85,17 @@ createServer(async (req, res) => {
           { name: "anxiety", label: "Anxiety", score: 0.04, level: "none", flagged: false },
           { name: "mood-disruption", label: "Mood Disruption", score: 0.02, level: "none", flagged: false },
         ],
-        audio_quality: { issues, voice_percentage: 80, audio_clarity: 72 },
+        audio_quality: { issues, voice_percentage: 70.4, audio_clarity: 80.3 },
+        summary: {
+          description: {
+            vocal_features: [
+              { feature: "pitch_mean", label: "Average Pitch", value: 163.04, unit: "Hz", value_interpretation: "within range" },
+              { feature: "speech_rate", label: "Speech Rate", value: 4.4, unit: "syllables/s", value_interpretation: "within range" },
+              { feature: "pause_duration_mean", label: "Average Pause Duration", value: 0.79, unit: "s", value_interpretation: "slightly elevated" },
+              { feature: "voice_clarity_hnr", label: "Voice Clarity (HNR)", value: 8.92, unit: "dB", value_interpretation: "within range" },
+            ],
+          },
+        },
       },
     });
   }

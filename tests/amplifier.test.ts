@@ -17,18 +17,67 @@ function audioForm(bytes = 1000) {
 describe("interpretJob", () => {
   it("routes a usable consider-level fatigue signal to the low-energy question", () => {
     const analysis = interpretJob(doneJob("consider"));
-    expect(analysis).toEqual({ kind: "signal", sign: "fatigue", level: "consider", also: [], issues: [] });
+    expect(analysis).toMatchObject({ kind: "signal", sign: "fatigue", level: "consider", also: [], issues: [] });
     expect(promotesQuestion(analysis)).toBe(true);
   });
 
   it("leads with the strongest of the demo's signs and lists the other flagged ones", () => {
     const analysis = interpretJob(doneJob("consider", [], { dehydration: "moderate", stress: "low" }));
-    expect(analysis).toEqual({ kind: "signal", sign: "dehydration", level: "moderate", also: ["fatigue"], issues: [] });
+    expect(analysis).toMatchObject({ kind: "signal", sign: "dehydration", level: "moderate", also: ["fatigue"], issues: [] });
   });
 
   it("breaks level ties by score and ignores signs outside the demo", () => {
     const analysis = interpretJob(doneJob("none", [], { anxiety: "none" }));
     expect(analysis).toMatchObject({ kind: "signal", sign: "fatigue", level: "none", also: [] });
+  });
+
+  it("passes on a few measurements and sign levels, but not narratives or raw scores", () => {
+    const analysis = interpretJob({
+      job_id: JOB_ID,
+      status: "done",
+      audio_duration_seconds: 21.9,
+      model_name: "pulse",
+      model_version: "2.1.0",
+      result: {
+        signals: [
+          { name: "fatigue", label: "Fatigue", level: "moderate", score: 0.45 },
+          { name: "stress", label: "Stress", level: "low", score: 0.1 },
+          { name: "elevated-blood-pressure", label: "BP", level: "low", score: 0.47 },
+        ],
+        audio_quality: { issues: [], voice_percentage: 70.4, audio_clarity: 80.3 },
+        summary: {
+          description: {
+            vocal_features: [
+              { feature: "pitch_mean", label: "Average Pitch", value: 163.04, unit: "Hz", value_interpretation: "within range" },
+              { feature: "speech_rate", label: "Speech Rate", value: 4.4, unit: "syllables/s", value_interpretation: "within range" },
+              { feature: "voice_jitter", label: "Jitter", value: 0.01, unit: "%", value_interpretation: "reduced" },
+            ],
+            summary: "A narrative that names conditions.",
+          } as never,
+        },
+      },
+    });
+    expect(analysis).toMatchObject({
+      kind: "signal",
+      sign: "fatigue",
+      measures: {
+        seconds: 21.9,
+        voicePercent: 70.4,
+        model: "pulse 2.1.0",
+        features: [
+          { id: "pitch_mean", label: "Pitch", value: 163.04, unit: "Hz", reading: "within range" },
+          { id: "speech_rate", label: "Speech rate", value: 4.4, unit: "syl/s", reading: "within range" },
+        ],
+        signs: [
+          { sign: "fatigue", level: "moderate" },
+          { sign: "stress", level: "low" },
+        ],
+      },
+    });
+    const text = JSON.stringify(analysis);
+    expect(text).not.toContain("score");
+    expect(text).not.toContain("narrative");
+    expect(text).not.toContain("blood");
   });
 
   it("still reads a single-sign job", () => {
@@ -37,7 +86,7 @@ describe("interpretJob", () => {
       status: "done",
       result: { signal: { name: "stress", label: "Stress", level: "elevated" } },
     });
-    expect(analysis).toEqual({ kind: "signal", sign: "stress", level: "elevated", also: [], issues: [] });
+    expect(analysis).toMatchObject({ kind: "signal", sign: "stress", level: "elevated", also: [], issues: [] });
   });
 
   it("keeps the standard order for none and low", () => {
@@ -188,7 +237,7 @@ describe("route handlers", () => {
 
     const polled = await handleJob(poll(first.jobToken), JOB_ID, ENV, fetchFor(() => json(doneJob())));
     const body = await polled.json();
-    expect(body.analysis).toEqual({ kind: "signal", sign: "fatigue", level: "consider", also: [], issues: [] });
+    expect(body.analysis).toMatchObject({ kind: "signal", sign: "fatigue", level: "consider", also: [], issues: [] });
     expect(JSON.stringify(body)).not.toContain("score");
 
     const fetchImpl = vi.fn(async () => json(doneJob()));

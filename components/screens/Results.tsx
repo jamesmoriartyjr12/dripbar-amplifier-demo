@@ -17,6 +17,7 @@ import {
   type Action,
   type DemoState,
 } from "@/lib/demo/state";
+import { VoiceData } from "../VoiceData";
 import { Check, CheckSmall, ChevronRight, Close, Heading, Plus, ScreenHead, Search, YesNo } from "../ui";
 
 interface Props {
@@ -258,11 +259,15 @@ export function Recommended({ state, dispatch }: Props) {
       {voice ? (
         <div className="results-voice" role="status">
           <Heading className="results-voice-line">{voiceSentence(voice)}</Heading>
-          <span className={`label-tag${voice.source === "live" ? " live" : ""}`}>
-            {voice.source === "live" ? "Live analysis" : "Demo sample · simulated"}
-          </span>
+          {voice.measures ? null : (
+            <span className={`label-tag${voice.source === "live" ? " live" : ""}`}>
+              {voice.source === "live" ? "Live analysis" : "Demo sample · simulated"}
+            </span>
+          )}
         </div>
-      ) : (
+      ) : null}
+      {voice?.measures ? <VoiceData measures={voice.measures} live={voice.source === "live"} /> : null}
+      {voice ? null : (
         <p className="query-pill">
           <Search />
           <span>{concerns.length ? `Help with ${concernLine(concerns)}` : "Help me feel better today"}</span>

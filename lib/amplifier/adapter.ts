@@ -141,7 +141,14 @@ function asJob(body: unknown): AmplifierJob {
       "Amplifier returned an unexpected response.",
     );
   }
-  return { job_id: job.job_id, status: job.status, result: job.result ?? null };
+  return {
+    job_id: job.job_id,
+    status: job.status,
+    audio_duration_seconds: job.audio_duration_seconds,
+    model_name: job.model_name,
+    model_version: job.model_version,
+    result: job.result ?? null,
+  };
 }
 
 /** Scores the recording against every sign in the demo's model with one upstream job. */

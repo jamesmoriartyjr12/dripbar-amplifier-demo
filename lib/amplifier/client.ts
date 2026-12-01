@@ -37,6 +37,7 @@ function toRecord(
         level: analysis.level,
         also: analysis.also,
         issues: analysis.issues,
+        ...(analysis.measures ? { measures: analysis.measures } : {}),
       };
     case "unsuitable":
       return {

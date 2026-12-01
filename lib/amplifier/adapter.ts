@@ -53,7 +53,10 @@ export function readAmplifierConfig(
     "AMPLIFIER_ACCOUNT_ID",
     env.AMPLIFIER_ACCOUNT_ID,
   );
-  const apiKey = headerSafe("AMPLIFIER_API_KEY", env.AMPLIFIER_API_KEY);
+  // AMPLIFIER_SECRET_KEY takes precedence: the hosted app's AMPLIFIER_API_KEY holds a stale value.
+  const apiKey =
+    headerSafe("AMPLIFIER_SECRET_KEY", env.AMPLIFIER_SECRET_KEY) ||
+    headerSafe("AMPLIFIER_API_KEY", env.AMPLIFIER_API_KEY);
   if (!accountId || !apiKey) return null;
   return {
     accountId,

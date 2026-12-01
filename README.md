@@ -21,7 +21,7 @@ npm run lint
 
 ## Hosted demo
 
-The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted app reads `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_API_KEY` as app secrets. Until both have values it runs in demo mode with the on-device simulated result. Once they're set, every visitor who taps **I'm feeling…** gets a real Amplifier analysis when the recording stops.
+The demo is also published as a hosted web app on Cursor, so it can be opened from a URL without running anything. The hosted app reads `AMPLIFIER_ACCOUNT_ID` and `AMPLIFIER_SECRET_KEY` as app secrets (`AMPLIFIER_SECRET_KEY` is the Amplifier API key and takes precedence over `AMPLIFIER_API_KEY`, which is still read as a fallback). Until both have values it runs in demo mode with the on-device simulated result. Once they're set, every visitor who taps **I'm feeling…** gets a real Amplifier analysis when the recording stops.
 
 ## Hidden demo switches
 

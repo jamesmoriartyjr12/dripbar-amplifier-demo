@@ -118,6 +118,11 @@ describe("adapter", () => {
     ).toMatchObject({ accountId: "acct_A", apiKey: "mak_12" });
   });
 
+  it("prefers AMPLIFIER_SECRET_KEY over AMPLIFIER_API_KEY", () => {
+    expect(readAmplifierConfig({ ...ENV, AMPLIFIER_SECRET_KEY: "mak_new" })?.apiKey).toBe("mak_new");
+    expect(readAmplifierConfig({ ...ENV, AMPLIFIER_SECRET_KEY: " " })?.apiKey).toBe("key-test");
+  });
+
   it("describes rejected credentials by shape only", async () => {
     const fetchImpl = async () => json({ code: "UNAUTHORIZED", message: "Invalid account ID or API key" }, 401);
     const secretConfig = { ...config, accountId: "acct_secret", apiKey: "mak_topsecret", fetchImpl: fetchImpl as typeof fetch };

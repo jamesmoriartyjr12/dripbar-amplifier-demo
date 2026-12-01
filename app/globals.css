@@ -1675,20 +1675,31 @@ a {
   }
 }
 
+/* Bleeds through the screen's 20px side padding, so pushed-out pills fade at the screen's edges. */
+.listen-checks-track {
+  flex: none;
+  width: calc(100% + 40px);
+  margin: 2px -20px 0;
+  padding: 4px 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+}
+
 .listen-checks {
   list-style: none;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
-  max-width: 320px;
-  min-height: 76px;
+  min-height: 32px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  align-content: flex-start;
   gap: 8px;
 }
 
 .listen-check {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;

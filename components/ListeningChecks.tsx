@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CheckSmall } from "./ui";
 
 /**
@@ -25,6 +25,16 @@ export function currentCheck(voiced: number) {
   return CHECKS.find((check) => voiced < check.at) ?? CHECKS[CHECKS.length - 1];
 }
 
+/**
+ * One line, newest pill nearest the middle: each arrival is inserted at the center, so earlier pills
+ * slide outward on both sides and keep their relative order, fading out at the edges.
+ */
+function centerOut<T>(items: readonly T[]): T[] {
+  const row: T[] = [];
+  for (const item of items) row.splice(Math.ceil(row.length / 2), 0, item);
+  return row;
+}
+
 /** Once the recording has stopped (`stopped`), only the checks it finished stay. */
 export function ListeningChecks({
   voiced,
@@ -38,26 +48,41 @@ export function ListeningChecks({
   const visible =
     active === -1 ? CHECKS : CHECKS.slice(0, stopped ? active : active + 1);
   return (
-    <ul className="listen-checks" aria-label="What the recording has picked up">
-      {visible.map((check) => {
-        const done = voiced >= check.at;
-        return (
-          <motion.li
-            key={check.label}
-            className="listen-check"
-            data-done={done || undefined}
-            initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.85 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 320, damping: 22 }}
-          >
-            <span className="listen-check-icon" aria-hidden="true">
-              {done ? <CheckSmall /> : <i />}
-            </span>
-            {check.label}
-            <span className="sr-only">{done ? ", done" : ", in progress"}</span>
-          </motion.li>
-        );
-      })}
-    </ul>
+    <div className="listen-checks-track">
+      <ul
+        className="listen-checks"
+        aria-label="What the recording has picked up"
+      >
+        <AnimatePresence initial={false}>
+          {centerOut(visible).map((check) => {
+            const done = voiced >= check.at;
+            return (
+              <motion.li
+                key={check.label}
+                layout={reduceMotion ? false : "position"}
+                className="listen-check"
+                data-done={done || undefined}
+                initial={
+                  reduceMotion ? false : { opacity: 0, y: 10, scale: 0.85 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.85 }
+                }
+                transition={{ type: "spring", stiffness: 320, damping: 26 }}
+              >
+                <span className="listen-check-icon" aria-hidden="true">
+                  {done ? <CheckSmall /> : <i />}
+                </span>
+                {check.label}
+                <span className="sr-only">
+                  {done ? ", done" : ", in progress"}
+                </span>
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
+      </ul>
+    </div>
   );
 }

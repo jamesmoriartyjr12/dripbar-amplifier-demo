@@ -35,6 +35,20 @@ const average = (values: number[]) =>
 
 const W = 340;
 
+/** Hydration leads with Amplifier's dehydration reading; the tiles nudge it, energy most since fatigue is the usual tell. */
+const HYDRATION_WEIGHTS = { base: 0.6, energy: 0.25, focus: 0.1, mood: 0.05 };
+const HYDRATION_LINES = ["Running low on fluids", "A little under", "Well hydrated", "Fully hydrated"];
+
+function hydrationScore(base: number | null, tiles: { id: string; value: number }[]): number | null {
+  if (base === null) return null;
+  const parts: [number, number][] = [
+    [base, HYDRATION_WEIGHTS.base],
+    ...tiles.map((tile): [number, number] => [tile.value, HYDRATION_WEIGHTS[tile.id as "energy" | "focus" | "mood"]]),
+  ];
+  const weight = parts.reduce((sum, [, w]) => sum + w, 0);
+  return Math.round(parts.reduce((sum, [value, w]) => sum + value * w, 0) / weight);
+}
+
 function Wave({ value }: { value: number }) {
   const mid = 40;
   const x0 = 8;
@@ -121,16 +135,35 @@ export function VoiceData({ measures, live }: { measures: VoiceMeasures; live: b
     const value = average(bucket.ids.flatMap((id) => byId.get(id)?.value ?? []));
     return value === null ? [] : [{ ...bucket, value, lit: tier(value) }];
   });
-  if (!tiles.length) return null;
+  const hydration = hydrationScore(measures.hydration ?? null, tiles);
+  if (!tiles.length && hydration === null) return null;
+  const offset = hydration === null ? 0 : 1;
 
   return (
     <section className="vdata" aria-label="Your wellness biomarkers">
       <ul className="vtiles">
+        {hydration === null ? null : (
+          <li
+            className="vtile vtile-hydration"
+            style={{ "--i": 0 } as CSSProperties}
+            aria-label={`Hydration: ${hydration} out of 100, ${TIERS[tier(hydration)]}`}
+          >
+            <span className="vtile-name">Hydration</span>
+            <span className="vtile-hero" aria-hidden="true">
+              <b>{hydration}</b>
+              <small>/100</small>
+            </span>
+            <span className="vtile-status" aria-hidden="true">
+              <b>{TIERS[tier(hydration)]}</b>
+              {HYDRATION_LINES[tier(hydration)]}
+            </span>
+          </li>
+        )}
         {tiles.map((tile, index) => (
           <li
             key={tile.id}
             className={`vtile vtile-${tile.id}`}
-            style={{ "--i": index } as CSSProperties}
+            style={{ "--i": index + offset } as CSSProperties}
             aria-label={`${tile.name}: ${tile.value} out of 100, ${TIERS[tile.lit]}`}
           >
             <span className="vtile-name">{tile.name}</span>

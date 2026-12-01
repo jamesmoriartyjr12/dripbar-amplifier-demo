@@ -180,6 +180,7 @@ function sampleMeasures(sign: SignSlug): VoiceMeasures {
       { id: "psychomotor-state", label: "Composure", value: 66, poor: "frantic", good: "calm" },
       { id: "burnout", label: "Engagement", value: 47, poor: "burned out", good: "engaged" },
     ],
+    hydration: sign === "dehydration" ? 46 : 84,
     signs: [{ sign, level: "consider" }, ...others.map((slug, index) => ({ sign: slug, level: (index === 0 ? "low" : "none") as SignalLevel }))],
     model: null,
   };

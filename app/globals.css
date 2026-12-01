@@ -1964,6 +1964,50 @@ a {
   filter: blur(20px);
 }
 
+.vtile-hydration {
+  flex-basis: 196px;
+}
+
+.vtile-hydration::before {
+  background:
+    radial-gradient(50% 60% at 20% 20%, #4aa8f0 0%, transparent 70%),
+    radial-gradient(55% 60% at 85% 85%, #5fd0d6 0%, transparent 72%),
+    linear-gradient(145deg, #2f7fe0, #3f9be6 50%, #5cc2dc);
+}
+
+.vtile-hero {
+  display: flex;
+  align-items: baseline;
+  margin-top: 2px;
+}
+
+.vtile-hero b {
+  font-size: 3.4rem;
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.vtile-hero small {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.vtile-status {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: auto;
+  font-size: 0.72rem;
+  opacity: 0.95;
+}
+
+.vtile-status b {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
 .vtile-energy::before {
   background:
     radial-gradient(45% 60% at 20% 25%, #3fb489 0%, transparent 70%),

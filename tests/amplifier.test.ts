@@ -93,6 +93,21 @@ describe("interpretJob", () => {
     expect(energy(0.1)).toBe(96);
   });
 
+  it("turns the dehydration signal into a hydration reading where higher is better", () => {
+    const hydration = (score?: number) => {
+      const analysis = interpretJob({
+        job_id: JOB_ID,
+        status: "done",
+        result: { signals: [{ name: "dehydration", label: "Dehydration", level: "none", ...(score === undefined ? {} : { score }) }] },
+      });
+      return analysis.kind === "signal" ? analysis.measures?.hydration : undefined;
+    };
+    expect(hydration(0.01)).toBe(96);
+    expect(hydration(0.19)).toBe(24);
+    expect(hydration(0.6)).toBe(0);
+    expect(hydration()).toBeNull();
+  });
+
   it("still reads a single-sign job", () => {
     const analysis = interpretJob({
       job_id: JOB_ID,

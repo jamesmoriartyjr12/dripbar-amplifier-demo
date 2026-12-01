@@ -56,6 +56,8 @@ export interface VoiceMeasures {
   seconds: number | null;
   voicePercent: number | null;
   biomarkers: VoiceBiomarker[];
+  /** 0 to 100 from Amplifier's dehydration signal, higher is better hydrated; null when it wasn't scored. */
+  hydration: number | null;
   signs: { sign: SignSlug; level: SignalLevel }[];
   model: string | null;
 }
@@ -79,6 +81,9 @@ const BIOMARKERS: Record<string, { label: string; inverted: boolean; range: [num
   "psychomotor-state": { label: "Composure", inverted: true, range: [0.44, 0.7] },
   burnout: { label: "Engagement", inverted: true, range: [0.18, 0.6] },
 };
+
+/** Dehydration signal score at which the hydration reading bottoms out; real voices ran 0.01 to 0.19 (Dec 2026). */
+const DEHYDRATION_FLOOR = 0.25;
 
 /** Stretches a flipped score over its metric's observed band, kept off the very ends of the scale. */
 const scaled = (wellness: number, [low, high]: [number, number]) =>
@@ -205,9 +210,16 @@ function readMeasures(
     seconds: finite(job.audio_duration_seconds),
     voicePercent: finite(job.result?.audio_quality?.voice_percentage),
     biomarkers,
+    hydration: hydrationFrom(ranked.find((signal) => signal.name === "dehydration")?.score),
     signs: ranked.map((signal) => ({ sign: signal.name, level: signal.level })),
     model: model || null,
   };
+}
+
+function hydrationFrom(raw: unknown): number | null {
+  const value = finite(raw);
+  if (value === null) return null;
+  return Math.round((1 - Math.min(1, Math.max(0, value / DEHYDRATION_FLOOR))) * 100);
 }
 
 /** A flagged level (consider and above) promotes the sign's question to the top of intake. */

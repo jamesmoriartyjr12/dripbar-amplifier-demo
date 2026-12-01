@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore, type Dispatch } from "react";
 import { flushSync } from "react-dom";
+import { motion, useReducedMotion, type Variants } from "motion/react";
 import { ADD_ONS, productPrice } from "@/lib/demo/content";
 import {
   SAMPLE_DISTANCE_KM,
@@ -15,7 +16,7 @@ import {
   type SafetyAnswers,
 } from "@/lib/demo/state";
 import { CartButton } from "../Cart";
-import { TypedParagraph } from "../TypedParagraph";
+import { TypedParagraph, typedRevealMs } from "../TypedParagraph";
 import { VoiceOrb } from "../VoiceOrb";
 import Image from "next/image";
 import {
@@ -46,8 +47,20 @@ function useMinute(): number | null {
   );
 }
 
+/** Add-on tiles rise in one after another once the typed line has landed. */
+const TILE_IN: Variants = {
+  hidden: { opacity: 0, y: 28, scale: 0.92 },
+  shown: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { type: "spring", stiffness: 240, damping: 20, mass: 0.9 },
+  },
+};
+
 export function Landing({ state, dispatch }: Props) {
   const [failedMap, setFailedMap] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
   const location = currentLocation(state);
   const minute = useMinute();
   const status =
@@ -64,6 +77,14 @@ export function Landing({ state, dispatch }: Props) {
           .map((text) => ({ text, className: hoursClass }))
       : []),
   ];
+
+  const greeting = state.firstName
+    ? `Hey, ${state.firstName}!`
+    : "Tired and Run\u00a0Down?";
+  const rest = state.firstName
+    ? "Tired and Run\u00a0Down? Tell me how you're feeling and I'll build your protocol."
+    : "Tell me how you're feeling and I'll build your protocol.";
+  const tilesDelay = reduceMotion ? 0 : typedRevealMs(greeting, rest) / 1000;
 
   return (
     <section className="screen landing" aria-labelledby="landing-title">
@@ -124,28 +145,27 @@ export function Landing({ state, dispatch }: Props) {
 
       <div className="landing-space" />
 
-      <TypedParagraph
-        id="landing-title"
-        greeting={
-          state.firstName
-            ? `Hey, ${state.firstName}!`
-            : "Tired and Run\u00a0Down?"
-        }
-        rest={
-          state.firstName
-            ? "Tired and Run\u00a0Down? Tell me how you're feeling and I'll build your protocol."
-            : "Tell me how you're feeling and I'll build your protocol."
-        }
-      />
+      <TypedParagraph id="landing-title" greeting={greeting} rest={rest} />
 
       <div className="landing-space" />
 
-      <ul className="addons" aria-label="Quick shot add-ons">
+      <motion.ul
+        className="addons"
+        aria-label="Quick shot add-ons"
+        initial="hidden"
+        animate="shown"
+        variants={{
+          hidden: {},
+          shown: {
+            transition: { delayChildren: tilesDelay, staggerChildren: 0.09 },
+          },
+        }}
+      >
         {ADD_ONS.map((addOn) => {
           const added = state.addOns.includes(addOn.id);
           const price = productPrice(addOn, location);
           return (
-            <li key={addOn.id}>
+            <motion.li key={addOn.id} variants={TILE_IN}>
               <button
                 type="button"
                 className="addon"
@@ -168,10 +188,10 @@ export function Landing({ state, dispatch }: Props) {
                   {added ? <CheckSmall /> : <Plus />}
                 </span>
               </button>
-            </li>
+            </motion.li>
           );
         })}
-      </ul>
+      </motion.ul>
       <div className="actions" style={{ paddingTop: 8 }}>
         <button
           type="button"

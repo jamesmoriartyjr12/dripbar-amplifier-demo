@@ -77,18 +77,6 @@ export function Questions({ state, dispatch }: Props) {
       <Heading className="sr-only">{typed ? "Tell us how you're feeling" : "A few quick questions"}</Heading>
 
       <div className="stack">
-        {typed ? (
-          <label className="question" style={{ display: "grid", gap: 8 }}>
-            <span style={{ fontWeight: 600 }}>In your own words (optional)</span>
-            <textarea
-              className="textarea"
-              value={state.answers.note}
-              placeholder="Rough night, really thirsty, a bit of a headache…"
-              onChange={(event) => dispatch({ type: "setNote", note: event.target.value })}
-            />
-          </label>
-        ) : null}
-
         {order.map((id, index) => (
           <YesNo
             key={id}

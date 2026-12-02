@@ -318,7 +318,7 @@ export function MedicalStop({ dispatch }: Props) {
           </span>
           <Heading>Let&apos;s get you checked first</Heading>
         </div>
-        <p style={{ margin: 0, color: "var(--ink-soft)" }}>
+        <p style={{ margin: 0, color: "var(--muted)" }}>
           Based on your answers, an IV visit isn&apos;t the right next step
           today. In a real visit, we&apos;d connect you with a medical
           evaluation instead.

@@ -3,6 +3,7 @@ import { BASE_QUESTIONS, QUESTIONS, SIGNS, type QuestionId, type SignSlug } from
 import { OTHER_SYMPTOMS, type AddOnId, type ProductId, type SymptomId } from "./content";
 import { DEFAULT_LOCATION, locationById, type DripLocation } from "./locations";
 import { recommend, voiceSigns } from "./recommend";
+import { HYDRATION_PHRASES, hydrationScore, tier } from "./wellness";
 
 export type Scenario =
   | "voice-fatigue"
@@ -184,6 +185,26 @@ function sampleMeasures(sign: SignSlug): VoiceMeasures {
     signs: [{ sign, level: "consider" }, ...others.map((slug, index) => ({ sign: slug, level: (index === 0 ? "low" : "none") as SignalLevel }))],
     model: null,
   };
+}
+
+/**
+ * The hydration headline and the line under it, e.g. score 79 with "You sound well hydrated, but may be feeling low
+ * and anxious." Dehydration isn't repeated after the hydration phrase. Null when the check has no hydration reading.
+ */
+export function hydrationHeadline(record: VoiceRecord): { score: number; line: string } | null {
+  if (record.kind !== "signal") return null;
+  const score = hydrationScore(record.measures);
+  if (score === null) return null;
+  const level = tier(score);
+  const phrase = HYDRATION_PHRASES[level];
+  const good = level >= 2;
+  const flagged = promotesQuestion(record)
+    ? [record.sign, ...record.also].filter((sign) => sign !== "dehydration").slice(0, 2)
+    : [];
+  const line = flagged.length
+    ? `You sound ${phrase}, ${good ? "but" : "and"} may be ${joinList(flagged.map((sign) => SIGNS[sign].feeling))}.`
+    : `You sound ${phrase}${good ? " and pretty balanced today" : ""}.`;
+  return { score, line };
 }
 
 /** The one line shown after the voice check, e.g. "Sounds like you may be dehydrated and fatigued." */

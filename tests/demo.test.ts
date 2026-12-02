@@ -13,6 +13,7 @@ import {
   reducer,
   sampleVoiceRecord,
   scenarioFromParam,
+  hydrationHeadline,
   voiceSentence,
   type Action,
   type DemoState,
@@ -221,7 +222,13 @@ describe("voice sentence", () => {
     expect(voiceSentence(live("fatigue", "none"))).toBe("Sounds like you're doing pretty well.");
   });
 
-  it("falls back to questions when the recording can't be used", () => {
+  it("leads with an overall hydration score and doesn't repeat dehydration after it", () => {
+    expect(hydrationHeadline(sampleVoiceRecord("voice-stress"))).toEqual({ score: 69, line: "You sound well hydrated, but may be stressed." });
+    expect(hydrationHeadline(sampleVoiceRecord("voice-dehydration"))).toEqual({ score: 46, line: "You sound a little under-hydrated." });
+    expect(hydrationHeadline(live("fatigue", "moderate"))).toBeNull();
+  });
+
+    it("falls back to questions when the recording can't be used", () => {
     expect(voiceSentence(sampleVoiceRecord("voice-unsuitable"))).toMatch(/couldn't quite hear you/);
     expect(voiceSentence({ source: "live", kind: "failed", status: "x", message: "y" })).toMatch(/few quick questions/);
     expect(voiceSentence(sampleVoiceRecord("voice-fatigue"))).toBe("Sounds like you may be fatigued.");

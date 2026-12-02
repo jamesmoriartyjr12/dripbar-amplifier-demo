@@ -331,12 +331,6 @@ export function Capture({ state, dispatch }: Props) {
         {micSource !== "pending" || mode === "sample" ? (
           <ListeningChecks voiced={voiced} stopped={phase !== "listening"} />
         ) : null}
-        {live && phase === "listening" ? (
-          <p className="voice-disclosure">
-            Your recording goes to Amplifier Health for a voice check when you
-            stop. It isn&apos;t a diagnosis.
-          </p>
-        ) : null}
       </div>
     </section>
   );

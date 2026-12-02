@@ -290,8 +290,8 @@ function stillRecommended(state: DemoState, product: ProductId | null): ProductI
 
 /**
  * Tapping "I'm feeling…" is the customer choosing to talk, so the recording opens straight away
- * (the browser still asks for the microphone). In live mode the recording screen says the audio goes to
- * Amplifier, and nothing is uploaded until the recording stops, so closing it first sends nothing.
+ * (the browser still asks for the microphone). In live mode nothing is uploaded to Amplifier until the
+ * recording stops, so closing it first sends nothing.
  * The safety check follows the voice step, before any questions or recommendations.
  */
 function startVoice(state: DemoState): DemoState {

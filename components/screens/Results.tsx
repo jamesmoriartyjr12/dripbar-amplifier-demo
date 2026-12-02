@@ -13,6 +13,7 @@ import {
   promotedQuestion,
   questionOrder,
   questionsComplete,
+  hydrationHeadline,
   voiceSentence,
   type Action,
   type DemoState,
@@ -245,6 +246,7 @@ export function Recommended({ state, dispatch }: Props) {
   const concerns = confirmedConcerns(state);
   const top = drips[0];
   const voice = state.voice?.kind === "signal" ? state.voice : null;
+  const headline = voice ? hydrationHeadline(voice) : null;
   const openSheet = (rec: Recommendation) => {
     opener.current = document.activeElement as HTMLElement | null;
     setOpen(rec);
@@ -258,7 +260,16 @@ export function Recommended({ state, dispatch }: Props) {
       <ScreenHead onBack={() => dispatch({ type: "back" })} />
       {voice ? (
         <div className="results-voice" role="status">
-          <Heading className="results-voice-line">{voiceSentence(voice)}</Heading>
+          {headline ? (
+            <>
+              <Heading className="results-voice-line">
+                Your hydration score is <span className="results-score">{headline.score}</span>.
+              </Heading>
+              <p className="results-voice-sub">{headline.line}</p>
+            </>
+          ) : (
+            <Heading className="results-voice-line">{voiceSentence(voice)}</Heading>
+          )}
           {voice.measures ? null : (
             <span className={`label-tag${voice.source === "live" ? " live" : ""}`}>
               {voice.source === "live" ? "Live analysis" : "Demo sample · simulated"}

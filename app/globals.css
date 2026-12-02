@@ -1908,6 +1908,20 @@ a {
   color: var(--ink);
 }
 
+.results-score {
+  background: linear-gradient(120deg, #2f7fe0, #3fb4d8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.results-voice-sub {
+  margin: -4px 0 0;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
 .results-voice-line:focus {
   outline: none;
 }

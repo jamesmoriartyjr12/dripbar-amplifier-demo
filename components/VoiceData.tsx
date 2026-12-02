@@ -1,53 +1,10 @@
 import type { CSSProperties } from "react";
 import type { VoiceMeasures } from "@/lib/amplifier/interpret";
+import { HYDRATION_LINES, TIERS, hydrationScore, tier, wellnessTiles } from "@/lib/demo/wellness";
 
-type Art = "wave" | "arcs" | "cone";
-
-/** Biomarker groups shown as tiles. Ids are Amplifier's extended-metric ids. */
-const BUCKETS: { id: string; art: Art; name: string; ids: string[]; ends?: [string, string] }[] = [
-  {
-    id: "energy",
-    art: "wave",
-    name: "Energy & rest",
-    ids: ["energy-level", "fatigue", "sleep-disturbance", "motivation"],
-    ends: ["Drained", "Energized"],
-  },
-  {
-    id: "mood",
-    art: "arcs",
-    name: "Stress & mood",
-    ids: ["anxious-mood", "tension", "stress-resilience", "vad-valence"],
-  },
-  {
-    id: "focus",
-    art: "cone",
-    name: "Focus & drive",
-    ids: ["concentration", "psychomotor-state", "burnout"],
-    ends: ["Scattered", "Focused"],
-  },
-];
-
-const TIERS = ["Low", "Fair", "Good", "Optimal"];
-const tier = (value: number) => (value >= 80 ? 3 : value >= 60 ? 2 : value >= 40 ? 1 : 0);
-
-const average = (values: number[]) =>
-  values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
+const ART = { energy: "wave", mood: "arcs", focus: "cone" } as const;
 
 const W = 340;
-
-/** Hydration leads with Amplifier's dehydration reading; the tiles nudge it, energy most since fatigue is the usual tell. */
-const HYDRATION_WEIGHTS = { base: 0.6, energy: 0.25, focus: 0.1, mood: 0.05 };
-const HYDRATION_LINES = ["Running low on fluids", "A little under", "Well hydrated", "Fully hydrated"];
-
-function hydrationScore(base: number | null, tiles: { id: string; value: number }[]): number | null {
-  if (base === null) return null;
-  const parts: [number, number][] = [
-    [base, HYDRATION_WEIGHTS.base],
-    ...tiles.map((tile): [number, number] => [tile.value, HYDRATION_WEIGHTS[tile.id as "energy" | "focus" | "mood"]]),
-  ];
-  const weight = parts.reduce((sum, [, w]) => sum + w, 0);
-  return Math.round(parts.reduce((sum, [value, w]) => sum + value * w, 0) / weight);
-}
 
 function Wave({ value }: { value: number }) {
   const mid = 40;
@@ -130,12 +87,8 @@ function Cone({ value }: { value: number }) {
 
 /** Amplifier's wellness biomarkers as a compact swipeable row above the matched drips. */
 export function VoiceData({ measures, live }: { measures: VoiceMeasures; live: boolean }) {
-  const byId = new Map(measures.biomarkers.map((biomarker) => [biomarker.id, biomarker]));
-  const tiles = BUCKETS.flatMap((bucket) => {
-    const value = average(bucket.ids.flatMap((id) => byId.get(id)?.value ?? []));
-    return value === null ? [] : [{ ...bucket, value, lit: tier(value) }];
-  });
-  const hydration = hydrationScore(measures.hydration ?? null, tiles);
+  const tiles = wellnessTiles(measures);
+  const hydration = hydrationScore(measures);
   if (!tiles.length && hydration === null) return null;
   const offset = hydration === null ? 0 : 1;
 
@@ -174,9 +127,9 @@ export function VoiceData({ measures, live }: { measures: VoiceMeasures; live: b
               </b>
               <span>{TIERS[tile.lit]}</span>
             </span>
-            {tile.art === "wave" ? (
+            {ART[tile.id] === "wave" ? (
               <Wave value={tile.value} />
-            ) : tile.art === "arcs" ? (
+            ) : ART[tile.id] === "arcs" ? (
               <Arcs lit={tile.lit} />
             ) : (
               <Cone value={tile.value} />

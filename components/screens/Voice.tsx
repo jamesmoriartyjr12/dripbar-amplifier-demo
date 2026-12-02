@@ -1,0 +1,343 @@
+"use client";
+
+import { useEffect, useRef, useState, type Dispatch } from "react";
+import { analyzeLive } from "@/lib/amplifier/client";
+import {
+  MicrophoneError,
+  startRecording,
+  type Recording,
+} from "@/lib/audio/recorder";
+import {
+  LIVE_CLIP_SECONDS,
+  LIVE_MIN_SECONDS,
+  SAMPLE_CLIP_SECONDS,
+  SAMPLE_PLAYBACK_MS,
+  SAMPLE_TRANSCRIPTS,
+} from "@/lib/demo/content";
+import {
+  sampleVoiceRecord,
+  scenarioInfo,
+  type Action,
+  type DemoState,
+  type VoiceRecord,
+} from "@/lib/demo/state";
+import { CursorLine } from "../CursorLine";
+import { ListeningChecks, checksDone, currentCheck } from "../ListeningChecks";
+import { VoiceOrb } from "../VoiceOrb";
+import { Close } from "../ui";
+
+interface Props {
+  state: DemoState;
+  dispatch: Dispatch<Action>;
+}
+
+type Phase = "listening" | "thinking";
+
+function formatClock(seconds: number) {
+  const whole = Math.min(99, Math.floor(seconds));
+  return `0:${whole.toString().padStart(2, "0")}`;
+}
+
+function syntheticLevel(t: number) {
+  return (
+    0.35 +
+    0.3 * Math.sin(t * 7.1) * Math.sin(t * 2.3) +
+    0.25 * Math.abs(Math.sin(t * 13.7))
+  );
+}
+
+type MicSource = "pending" | "real" | "simulated";
+
+const THINKING_LINES = [
+  "Analyzing your voice",
+  "Compiling voice signals",
+  "Matching biomarkers",
+  "Checking pace and pauses",
+  "Matching you to drips",
+];
+const THINKING_STEP_MS = 1800;
+
+/** Orb level above which a frame counts as speech; below it is room noise between words. */
+const VOICED_LEVEL = 0.25;
+
+export function Capture({ state, dispatch }: Props) {
+  const [phase, setPhase] = useState<Phase>("listening");
+  const [elapsed, setElapsed] = useState(0);
+  const [level, setLevel] = useState(0);
+  const [voiced, setVoiced] = useState(0);
+  const [micSource, setMicSource] = useState<MicSource>("pending");
+  const [thinkingStep, setThinkingStep] = useState(0);
+  const recordingRef = useRef<Recording | null>(null);
+  const stopRef = useRef<(() => void) | null>(null);
+  const mode = state.captureMode;
+  const live = mode === "live";
+  const info = scenarioInfo(state.scenario);
+  const transcript = SAMPLE_TRANSCRIPTS[info.sign];
+
+  useEffect(() => {
+    if (phase !== "thinking") return;
+    const timer = setInterval(
+      () =>
+        setThinkingStep((step) =>
+          Math.min(step + 1, THINKING_LINES.length - 1),
+        ),
+      THINKING_STEP_MS,
+    );
+    return () => clearInterval(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let frame = 0;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const controller = new AbortController();
+    const finish = (record: VoiceRecord) => {
+      if (cancelled) return;
+      dispatch({ type: "voiceResult", record });
+    };
+    const pushLevel = (value: number) => {
+      setLevel(value);
+    };
+    const showSimulatedResult = () => {
+      stopRef.current = null;
+      cancelAnimationFrame(frame);
+      setPhase("thinking");
+      pushLevel(0);
+      const record = sampleVoiceRecord(state.scenario);
+      timers.push(
+        setTimeout(
+          () => finish(record),
+          record.kind === "timeout" ? 3200 : 1800,
+        ),
+      );
+    };
+    /** Runs the 20-second timer; `read` supplies each frame's level, and loud frames add up as speech. */
+    const runClock = (read: (seconds: number) => number, done: () => void) => {
+      const started = performance.now();
+      let last = 0;
+      let speech = 0;
+      const tick = () => {
+        const seconds = (performance.now() - started) / 1000;
+        const value = read(seconds);
+        if (value > VOICED_LEVEL) speech += seconds - last;
+        last = seconds;
+        setElapsed(Math.min(seconds, LIVE_CLIP_SECONDS));
+        setVoiced(speech);
+        pushLevel(value);
+        if (seconds >= LIVE_CLIP_SECONDS) {
+          done();
+          return;
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+
+    if (mode === "sample") {
+      const started = performance.now();
+      const tick = () => {
+        const progress = Math.min(
+          1,
+          (performance.now() - started) / SAMPLE_PLAYBACK_MS,
+        );
+        setElapsed(progress * SAMPLE_CLIP_SECONDS);
+        setVoiced(progress * SAMPLE_CLIP_SECONDS);
+        pushLevel(progress < 1 ? syntheticLevel(progress * 20) : 0);
+        if (progress < 1) {
+          frame = requestAnimationFrame(tick);
+          return;
+        }
+        showSimulatedResult();
+      };
+      frame = requestAnimationFrame(tick);
+    } else if (mode === "mic") {
+      const simulate = () => {
+        setMicSource("simulated");
+        stopRef.current = showSimulatedResult;
+        runClock(syntheticLevel, showSimulatedResult);
+      };
+      startRecording()
+        .then((recording) => {
+          if (cancelled) {
+            recording.cancel();
+            return;
+          }
+          recordingRef.current = recording;
+          setMicSource("real");
+          const stop = () => {
+            recordingRef.current = null;
+            recording.cancel();
+            showSimulatedResult();
+          };
+          stopRef.current = stop;
+          runClock(() => recording.level(), stop);
+        })
+        .catch(() => {
+          if (!cancelled) simulate();
+        });
+    } else {
+      let analyzing = false;
+      const analyze = async (recording: Recording) => {
+        if (analyzing) return;
+        analyzing = true;
+        stopRef.current = null;
+        cancelAnimationFrame(frame);
+        recordingRef.current = null;
+        setPhase("thinking");
+        pushLevel(0);
+        const audio = await recording.stop();
+        const record = await analyzeLive(audio, {
+          signal: controller.signal,
+        });
+        finish(record);
+      };
+      startRecording()
+        .then((recording) => {
+          if (cancelled) {
+            recording.cancel();
+            return;
+          }
+          recordingRef.current = recording;
+          setMicSource("real");
+          stopRef.current = () => void analyze(recording);
+          runClock(
+            () => recording.level(),
+            () => void analyze(recording),
+          );
+        })
+        .catch((error: unknown) => {
+          const status =
+            error instanceof MicrophoneError
+              ? error.status
+              : "microphone unavailable";
+          const message =
+            error instanceof Error
+              ? error.message
+              : "The microphone could not be opened.";
+          finish({ source: "live", kind: "failed", status, message });
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      timers.forEach(clearTimeout);
+      controller.abort();
+      recordingRef.current?.cancel();
+      recordingRef.current = null;
+    };
+    // Capture runs once per visit to this step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const clipSeconds =
+    mode === "sample" ? SAMPLE_CLIP_SECONDS : LIVE_CLIP_SECONDS;
+  const words = transcript.split(" ");
+  const shownWords =
+    mode === "sample"
+      ? Math.round((elapsed / SAMPLE_CLIP_SECONDS) * words.length)
+      : 0;
+  const recording = phase === "listening" && micSource !== "pending";
+  const canStop =
+    mode === "mic"
+      ? recording
+      : live && recording && elapsed >= LIVE_MIN_SECONDS;
+  const heard = phase !== "listening" && mode === "sample" ? transcript : null;
+  /** Only the sample's transcript writes itself in up top; otherwise the screen is the orb and its checks. */
+  const showTop =
+    mode === "sample" && (phase !== "listening" || shownWords > 0);
+  const stopLabel = canStop
+    ? "Stop recording"
+    : live
+      ? `Keep going, ${LIVE_MIN_SECONDS} seconds minimum`
+      : "Recording";
+
+  let line: string;
+  if (phase === "thinking") line = THINKING_LINES[thinkingStep];
+  else if (micSource === "pending" && mode !== "sample")
+    line = "Opening your microphone";
+  else if (!checksDone(voiced)) line = currentCheck(voiced).doing;
+  else if (live && !canStop) line = "Got it. Keep talking a few more seconds";
+  else
+    line =
+      mode === "sample"
+        ? "Got everything I need"
+        : "Got everything. Tap the orb when you're done";
+
+  return (
+    <section
+      className="voice-screen"
+      data-phase={phase}
+      aria-labelledby="capture-title"
+    >
+      <div className="voice-glow" />
+      <h1 id="capture-title" className="sr-only">
+        {phase === "listening" ? "Listening" : "Analyzing your voice"}
+      </h1>
+      <div className="voice-top">
+        {showTop ? (
+          <p className={`transcript${heard ? " heard" : ""}`} aria-live="off">
+            {heard ? (
+              heard
+            ) : shownWords === 0 ? (
+              <span className="placeholder">Start speaking</span>
+            ) : (
+              <>
+                {words.slice(0, shownWords).join(" ")}{" "}
+                <span className="pending">
+                  {words.slice(shownWords).join(" ")}
+                </span>
+              </>
+            )}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="voice-close"
+          onClick={() => dispatch({ type: "back" })}
+          aria-label="Cancel and go back"
+        >
+          <Close />
+        </button>
+      </div>
+      <div className="voice-dock">
+        <CursorLine text={line} />
+        {phase === "listening" && mode !== "sample" ? (
+          <button
+            type="button"
+            className="orb-stop"
+            disabled={!canStop}
+            aria-label={stopLabel}
+            onClick={() => stopRef.current?.()}
+          >
+            <VoiceOrb state="listening" level={level} />
+          </button>
+        ) : (
+          <VoiceOrb
+            state={phase === "listening" ? "listening" : "thinking"}
+            level={phase === "listening" ? level : 0}
+          />
+        )}
+        <span
+          className="timer"
+          aria-label={`${Math.floor(elapsed)} of ${clipSeconds} seconds`}
+        >
+          {phase === "listening"
+            ? `${formatClock(elapsed)} / ${formatClock(clipSeconds)}`
+            : mode === "mic"
+              ? `${formatClock(elapsed)} recorded · audio discarded`
+              : `${formatClock(live ? elapsed : clipSeconds)} recorded`}
+        </span>
+        {micSource !== "pending" || mode === "sample" ? (
+          <ListeningChecks voiced={voiced} stopped={phase !== "listening"} />
+        ) : null}
+        {live && phase === "listening" ? (
+          <p className="voice-disclosure">
+            Your recording goes to Amplifier Health for a voice check when you
+            stop. It isn&apos;t a diagnosis.
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
